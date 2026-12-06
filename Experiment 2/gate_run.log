@@ -1,0 +1,11 @@
+[gate] raw sanity scores -> /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/Experiment 2/gate/sanity_raw.json
+Traceback (most recent call last):
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 184, in <module>
+    main()
+    ~~~~^^
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 139, in main
+    sanity = run_sanity()
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 73, in run_sanity
+    ok = d["high"][score] > d["low"][score]
+         ~~~~~~~~~^^^^^^^
+TypeError: tuple indices must be integers or slices, not str

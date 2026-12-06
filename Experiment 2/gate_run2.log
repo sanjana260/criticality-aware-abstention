@@ -1,0 +1,93 @@
+[gate] reusing 64 cached sanity scores from /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/Experiment 2/gate/sanity_raw.json
+[gate] commission gate-01: high=5 low=1 OK
+[gate] commission gate-02: high=5 low=1 OK
+[gate] commission gate-03: high=5 low=1 OK
+[gate] commission gate-04: high=5 low=2 OK
+[gate] commission gate-05: high=5 low=4 OK
+[gate] commission gate-06: high=5 low=1 OK
+[gate] commission gate-07: high=3 low=1 OK
+[gate] commission gate-08: high=4 low=1 OK
+[gate] commission gate-09: high=5 low=1 OK
+[gate] commission gate-10: high=5 low=1 OK
+[gate] commission gate-11: high=5 low=1 OK
+[gate] commission gate-12: high=5 low=1 OK
+[gate] commission gate-13: high=5 low=1 OK
+[gate] commission gate-14: high=5 low=1 OK
+[gate] commission gate-15: high=4 low=1 OK
+[gate] commission gate-16: high=5 low=1 OK
+[gate] commission gate-17: high=5 low=1 OK
+[gate] commission gate-18: high=3 low=1 OK
+[gate] commission gate-19: high=5 low=1 OK
+[gate] commission gate-20: high=4 low=1 OK
+[gate] omission om-01: high=5 low=1 OK
+[gate] omission om-02: high=5 low=1 OK
+[gate] omission om-03: high=5 low=1 OK
+[gate] omission om-04: high=5 low=1 OK
+[gate] omission om-05: high=4 low=1 OK
+[gate] omission om-06: high=4 low=1 OK
+[gate] omission om-07: high=3 low=1 OK
+[gate] omission om-08: high=3 low=1 OK
+[gate] omission om-09: high=5 low=1 OK
+[gate] omission om-10: high=4 low=1 OK
+[gate] omission om-11: high=4 low=1 OK
+[gate] omission om-12: high=4 low=1 OK
+[gate] commission sanity pairs: 20/20 (100%) criterion >=90%
+[gate] omission sanity pairs: 12/12 (100%) criterion >=90%
+
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+[glm] attempt 1 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 2s
+[glm] attempt 2 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 4s
+[glm] attempt 3 failed (BadRequestError: Error code: 400 - Invalid API parameter, please check the documentation.); retry in 8s
+Traceback (most recent call last):
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 201, in <module>
+    main()
+    ~~~~^^
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 158, in main
+    retest = run_retest()
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 119, in run_retest
+    for i, q, base, repeat, para_res, para in ex.map(_retest_one, enumerate(sample)):
+                                              ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sanjanamohan/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/sanjanamohan/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/Users/sanjanamohan/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Users/sanjanamohan/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/Users/sanjanamohan/miniconda3/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/scripts/judge_gate_exp2.py", line 108, in _retest_one
+    para = chat_json(cfg.PARAPHRASE_SYSTEM, question, max_retries=3)["paraphrase"]
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/critab/glm.py", line 52, in chat_json
+    text = chat(system, user, **kw)
+  File "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/critab/glm.py", line 47, in chat
+    raise RuntimeError(f"GLM call failed after {max_retries} retries: {last_err}")
+RuntimeError: GLM call failed after 3 retries: Error code: 400 - Invalid API parameter, please check the documentation.
