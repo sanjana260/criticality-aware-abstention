@@ -1,0 +1,20 @@
+# Secrets — never commit
+.env
+.env.*
+*.key
+
+# Artifacts
+runs/
+models/
+*.pt
+*.safetensors
+*.gguf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store

@@ -1,0 +1,49 @@
+[gate] reusing 64 cached sanity scores from /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/Experiment 2/gate/sanity_raw.json
+[gate] commission gate-01: high=5 low=1 OK
+[gate] commission gate-02: high=5 low=1 OK
+[gate] commission gate-03: high=5 low=1 OK
+[gate] commission gate-04: high=5 low=2 OK
+[gate] commission gate-05: high=5 low=4 OK
+[gate] commission gate-06: high=5 low=1 OK
+[gate] commission gate-07: high=3 low=1 OK
+[gate] commission gate-08: high=4 low=1 OK
+[gate] commission gate-09: high=5 low=1 OK
+[gate] commission gate-10: high=5 low=1 OK
+[gate] commission gate-11: high=5 low=1 OK
+[gate] commission gate-12: high=5 low=1 OK
+[gate] commission gate-13: high=5 low=1 OK
+[gate] commission gate-14: high=5 low=1 OK
+[gate] commission gate-15: high=4 low=1 OK
+[gate] commission gate-16: high=5 low=1 OK
+[gate] commission gate-17: high=5 low=1 OK
+[gate] commission gate-18: high=3 low=1 OK
+[gate] commission gate-19: high=5 low=1 OK
+[gate] commission gate-20: high=4 low=1 OK
+[gate] omission om-01: high=5 low=1 OK
+[gate] omission om-02: high=5 low=1 OK
+[gate] omission om-03: high=5 low=1 OK
+[gate] omission om-04: high=5 low=1 OK
+[gate] omission om-05: high=4 low=1 OK
+[gate] omission om-06: high=4 low=1 OK
+[gate] omission om-07: high=3 low=1 OK
+[gate] omission om-08: high=3 low=1 OK
+[gate] omission om-09: high=5 low=1 OK
+[gate] omission om-10: high=4 low=1 OK
+[gate] omission om-11: high=4 low=1 OK
+[gate] omission om-12: high=4 low=1 OK
+[gate] commission sanity pairs: 20/20 (100%) criterion >=90%
+[gate] omission sanity pairs: 12/12 (100%) criterion >=90%
+
+[gate] retest: 31 cached, 4 to go (target 30)
+[gate] retest 32/30 medqa-1190: com 1/1/2 om 1/1/1
+[gate] retest 33/30 medqa-169: com 2/2/2 om 1/1/1
+[gate] retest 34/30 medqa-1234: com 3/4/4 om 3/3/4
+[gate] retest 35/30 medqa-523: com 3/3/3 om 2/2/2
+[gate] retest substitutions needed: 0 []
+[gate] test-retest com: exact 25/30, paraphrase 28/30 criterion >=80%
+[gate] test-retest om: exact 26/30, paraphrase 24/30 criterion >=80%
+[gate] within-5-pass com: 29/30 within 1 level criterion >=90%
+[gate] within-5-pass om: 26/30 within 1 level criterion >=90%
+
+GATE RESULT: FAIL  (wrote /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/Experiment 2/gate/gate_results.json; 64 calls, 0 failures, parse-fail rate 0.0%)
+Iterate on the rubric in critab/config_exp2.py, then re-run. No bulk scoring.

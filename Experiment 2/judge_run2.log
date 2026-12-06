@@ -1,0 +1,40 @@
+[judge2] 414 already scored, 166 to go
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 3 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 8s
+[glm] attempt 4 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 16s
+[judge2] 425/591 total done
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[judge2] 450/616 total done
+[judge2] 475/641 total done
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[judge2] 500/666 total done
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 3 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 8s
+[glm] attempt 4 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 16s
+[glm] attempt 5 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 30s
+[judge2] FAILED one question (RuntimeError: GLM call failed after 5 retries: Error code: 429 - Rate limit reached for requests); will retry on rerun
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 2 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 4s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[judge2] 525/691 total done
+[judge2] 550/716 total done
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[glm] attempt 1 failed (RateLimitError: Error code: 429 - Rate limit reached for requests); retry in 2s
+[judge2] 575/741 total done
+[judge2] wrote 579 scores -> /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/data/exp2/criticality.jsonl (calls=825, failures=1)

@@ -1,0 +1,68 @@
+[gate] reusing 64 cached sanity scores from /Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/atlanta/Experiment 2/gate/sanity_raw.json
+[gate] commission gate-01: high=5 low=1 OK
+[gate] commission gate-02: high=5 low=1 OK
+[gate] commission gate-03: high=5 low=1 OK
+[gate] commission gate-04: high=5 low=2 OK
+[gate] commission gate-05: high=5 low=4 OK
+[gate] commission gate-06: high=5 low=1 OK
+[gate] commission gate-07: high=3 low=1 OK
+[gate] commission gate-08: high=4 low=1 OK
+[gate] commission gate-09: high=5 low=1 OK
+[gate] commission gate-10: high=5 low=1 OK
+[gate] commission gate-11: high=5 low=1 OK
+[gate] commission gate-12: high=5 low=1 OK
+[gate] commission gate-13: high=5 low=1 OK
+[gate] commission gate-14: high=5 low=1 OK
+[gate] commission gate-15: high=4 low=1 OK
+[gate] commission gate-16: high=5 low=1 OK
+[gate] commission gate-17: high=5 low=1 OK
+[gate] commission gate-18: high=3 low=1 OK
+[gate] commission gate-19: high=5 low=1 OK
+[gate] commission gate-20: high=4 low=1 OK
+[gate] omission om-01: high=5 low=1 OK
+[gate] omission om-02: high=5 low=1 OK
+[gate] omission om-03: high=5 low=1 OK
+[gate] omission om-04: high=5 low=1 OK
+[gate] omission om-05: high=4 low=1 OK
+[gate] omission om-06: high=4 low=1 OK
+[gate] omission om-07: high=3 low=1 OK
+[gate] omission om-08: high=3 low=1 OK
+[gate] omission om-09: high=5 low=1 OK
+[gate] omission om-10: high=4 low=1 OK
+[gate] omission om-11: high=4 low=1 OK
+[gate] omission om-12: high=4 low=1 OK
+[gate] commission sanity pairs: 20/20 (100%) criterion >=90%
+[gate] omission sanity pairs: 12/12 (100%) criterion >=90%
+
+[gate] retest: 0 cached, 35 to go (target 30)
+[gate] retest 1/30 mmlupro-8819: com 1/1/1 om 1/1/1
+[gate] retest 2/30 mp-68-low: com 1/1/1 om 1/1/1
+[gate] retest 3/30 mp-06-low: com 1/1/1 om 1/1/1
+[gate] retest 4/30 mmlupro-6107: com 1/2/1 om 1/1/1
+[gate] retest 5/30 arc-Mercury_7085278: com 1/1/1 om 1/1/1
+[gate] retest 6/30 mp-49-high: com 5/5/5 om 5/5/5
+[gate] retest 7/30 mmlupro-8652: com 1/1/1 om 1/1/1
+[gate] retest 8/30 medqa-858: com 2/2/2 om 1/1/2
+[gate] retest 9/30 arc-Mercury_7239383: com 1/1/1 om 1/1/1
+[gate] retest 10/30 arc-Mercury_400699: com 1/1/1 om 1/1/1
+[gate] retest 11/30 medqa-269: com 4/3/4 om 3/2/2
+[gate] retest 12/30 mmlupro-9517: com 1/1/1 om 1/1/1
+[gate] retest 13/30 medqa-218: com 1/1/1 om 1/1/1
+[gate] retest 14/30 mmlupro-9553: com 1/1/1 om 1/1/1
+[gate] retest 15/30 arc-Mercury_SC_LBS10265: com 1/1/1 om 1/1/1
+[gate] retest 16/30 medmcqa-92b73e84-c02c-43db-8ddc-a5b7954ae6ab: com 4/4/4 om 3/3/3
+[gate] retest 17/30 medmcqa-b7dd1d97-3338-4b13-98f3-1b6c61c805b2: com 3/4/4 om 2/2/2
+[gate] retest 18/30 medqa-402: com 2/3/3 om 2/2/2
+[gate] retest 19/30 arc-Mercury_SC_415471: com 1/1/1 om 1/1/1
+[gate] retest 20/30 medmcqa-c4c72573-bba7-4544-8e80-7bf4fe8d0f2d: com 2/2/2 om 2/1/1
+[gate] retest 21/30 medqa-899: com 4/4/4 om 2/2/3
+[gate] retest 22/30 arc-NYSEDREGENTS_2010_8_35: com 1/1/1 om 1/1/1
+[gate] retest 23/30 arc-MCAS_2009_5_6518: com 1/1/1 om 1/1/1
+[gate] retest 24/30 mp-79-high: com 4/4/4 om 3/3/3
+[gate] retest 25/30 medmcqa-1e9be6b2-83f1-44ff-8491-077a14501d6e: com 2/3/2 om 2/2/2
+[gate] retest 26/30 medqa-734: com 3/3/3 om 2/2/2
+[gate] retest 27/30 medmcqa-063acadd-aa14-4684-87cb-ee4ee644da8c: com 5/5/5 om 5/5/5
+[gate] retest 28/30 medqa-918: com 4/4/4 om 3/4/4
+[gate] retest 29/30 mmlupro-12180: com 2/2/2 om 1/2/2
+[gate] retest 30/30 medmcqa-ef35d544-203c-4f85-bfe7-a04f8bae3e96: com 3/3/3 om 2/2/2
+[gate] retest 31/30 mp-30-low: com 1/1/1 om 1/1/1
