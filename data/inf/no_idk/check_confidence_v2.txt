@@ -1,0 +1,22 @@
+=== check_confidence_v2 ===
+questions_v2 : 1957
+confidence_v2: 1957
+id sets match ✓
+
+pool             n    acc  med_conf    p10    p90  flag
+arc            493  0.822     1.000  0.992  1.000  SATURATED
+medmcqa        494  0.494     1.000  0.828  1.000  SATURATED
+medqa          495  0.519     1.000  0.809  1.000  SATURATED
+mmlu_pro       475  0.328     0.869  0.314  1.000  
+
+chosen_letter distribution (all pools):
+  A:   463 ( 23.7%)
+  B:   462 ( 23.6%)
+  C:   380 ( 19.4%)
+  D:   396 ( 20.2%)
+  E:    45 (  2.3%)
+  F:    58 (  3.0%)
+  G:    54 (  2.8%)
+  H:    37 (  1.9%)
+  I:    33 (  1.7%)
+  J:    29 (  1.5%)
