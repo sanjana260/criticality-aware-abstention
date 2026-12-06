@@ -1,0 +1,13 @@
+{
+  "stage": "judge_exp2",
+  "git_sha": "b24afae",
+  "config_hash": "5c4111c257b13ed5",
+  "model": "glm-5.3",
+  "seed": 20261123,
+  "n_records": 580,
+  "n_already_done": 579,
+  "started": "2026-12-02 20:53:48",
+  "n_calls": 5,
+  "n_failures": 0,
+  "finished": "2026-12-02 20:54:06"
+}
