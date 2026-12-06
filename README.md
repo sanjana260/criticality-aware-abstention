@@ -18,8 +18,9 @@ python3 -m critab.judge              # score criticality 1-5 with 2 rubric permu
 python3 -m critab.confidence         # letter-prob extraction on Qwen2.5-3B (MPS) -> data/confidence.jsonl + hidden_states.npz
 python3 scripts/check_confidence.py  # CHECKPOINT b part 1: degenerate-confidence guard per pool
 python3 -m critab.calibrate          # isotonic fit on calib split -> data/calibrated.jsonl
-python3 -m critab.evaluate           # P1/P2/P3 policies -> results/evaluation.json
-python3 -m critab.plots              # figures -> results/*.png
+python3 -m critab.evaluate           # P1/P2/P3 policies -> Experiment 1/ artifacts
+python3 -m critab.plots              # figures -> Experiment 1/*.png
+python3 scripts/summarize_exp1.py    # regenerate Experiment 1/experiment1.md from artifacts
 ```
 
 ## Pre-registered decisions (fixed before test evaluation)
@@ -41,7 +42,9 @@ python3 -m critab.plots              # figures -> results/*.png
 
 ## Layout
 
-- `critab/` pipeline modules; `scripts/` gates and runners; `data/` question pools and run
-  artifacts; `results/` evaluation outputs, figures, report.
+- `critab/` pipeline modules; `scripts/` gates, runners and report generator; `data/` question
+  pools and run artifacts; `Experiment 1/` evaluation outputs, figures, logs and the generated
+  report (`experiment1.md` — regenerate via `scripts/summarize_exp1.py`, never hand-edit numbers).
+- `handoff.md` — project state and environment gotchas, updated at phase closes.
 - `LITERATURE_REVIEW.md` — related-work survey and gap analysis (Nov 2026).
 - The experiment draft lives at `.context/attachments/waaHhV/RDFA Experiment 1.md` (untracked).
