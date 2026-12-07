@@ -50,6 +50,7 @@ def md(df):
 def main():
     report = json.load(open(EXP3_DIR / "evaluation_gates.json"))
     beta_rep = json.load(open(EXP3_DIR / "beta_sweep.json"))
+    ws_rep = json.load(open(EXP3_DIR / "weight_sweep.json"))
     e3 = json.load(open(EXP3_DIR / "evaluation_exp3.json"))
     rows = [json.loads(l) for l in open(NO_IDK_DIR / "calibrated_v2.jsonl")]
     w_rows = [json.loads(l) for l in open(WITH_IDK_DIR / "calibrated_v2.jsonl")]
@@ -159,6 +160,19 @@ def main():
       f"CI {ci_str(b1_ci)} - a statistical tie, not a win. The rule is only better than the matched "
       "uniform threshold when omission is priced LOW (significantly below P2 at beta=0.25, CI "
       f"{ci_str(beta_rep['key_bootstrap_cis']['derived_beta0.25_minus_P2_combined'])}).")
+    cross = ws_rep["analytic_crossover_w_star_P1_vs_gate"]
+    w5 = next(r for r in ws_rep["sweep"] if r["w"] == 0.5)
+    w6 = next(r for r in ws_rep["sweep"] if r["w"] == 0.6)
+    w("8. **The always-answer verdict is NOT robust to under-pricing omission - it flips at w* "
+      "roughly 0.55-0.58.** Sweeping weighted harm = commission + w*omission over the five gates: "
+      f"at w<=0.5 every abstention gate significantly beats P1 (at w=0.5 the best, P2, wins by "
+      f"{ws_rep['gate_metrics_equal_weight']['P1']['combined_harm'] - w5['weighted_harm']['P2']:.4f}, "
+      f"CI for P1-P2 {ci_str(w5['bootstrap_ci95_P1_minus_gate']['P2'])}); P4 (criticality threshold) is "
+      f"the best gate for w<=0.2 and P2 for 0.3-0.5; the point-estimate crossover sits at w*="
+      f"{min(cross.values()):.2f}-{max(cross.values()):.2f} depending on the gate; by w=0.6 P1 is "
+      "already significantly better than P4 and tied with the rest (section 13). Omission under-pricing "
+      "is exactly the regime where threshold abstention pays - and where NOHARM-style deployments "
+      "would tune toward if omission harms are systematically undervalued.")
     w("")
 
     # ---------------- 1 data ----------------
@@ -489,8 +503,54 @@ def main():
     w("![Beta frontier](beta_frontier_gates.png)")
     w("")
 
-    # ---------------- 13 pilot ----------------
-    w("## 13. Pilot: neutral wording vs instructed prompt (same 100 items)")
+    # ---------------- 13 omission-weight sweep ----------------
+    w("## 13. Omission-weight sweep: P1-P5 when omission is valued less than commission")
+    w("")
+    w("Read: user-requested sweep (2026-12-07, exploratory; grid fixed before running). The five "
+      "COMMITTED gates are scored under weighted harm = commission + w * omission, for omission "
+      "weights w from 0 (omission free) to 1 (the equal-weight combined harm used everywhere else "
+      "in this report). CI columns are paired-bootstrap 95% CIs (2000 resamples) for "
+      "weighted_harm(P1) - weighted_harm(gate): POSITIVE = the gate beats always-answer at this w. "
+      "The analytic crossover w* solves P1's tie with each gate from the point estimates.")
+    w("")
+    sw_rows = []
+    for r in ws_rep["sweep"]:
+        wh = r["weighted_harm"]
+        row = {"w": f"{r['w']:g}"}
+        for k in GATES:
+            row[k] = round(wh[k], 4)
+        row["argmin"] = " = ".join(r["argmin"]["tied"])
+        sw_rows.append(row)
+    w(md(pd.DataFrame(sw_rows)))
+    w("")
+    w("Crossover w* where P1 ties each gate (point estimates): "
+      + ", ".join(f"{g}: {v:.3f}" for g, v in ws_rep["analytic_crossover_w_star_P1_vs_gate"].items())
+      + ".")
+    w("")
+    ci_rows = []
+    for r in ws_rep["sweep"]:
+        ci_row = {"w": f"{r['w']:g}"}
+        for k in ("P2", "P3", "P4", "P5"):
+            ci_row[f"P1-{k}"] = ci_str(r["bootstrap_ci95_P1_minus_gate"][k])
+        ci_rows.append(ci_row)
+    w("**Bootstrap 95% CI, weighted-harm delta P1 - gate (negative = P1 safer)**")
+    w("")
+    w(md(pd.DataFrame(ci_rows)))
+    w("")
+    w("Takeaway: whenever omission is valued at half of commission or less (w<=0.5), every "
+      "abstention gate significantly beats always-answer, with the uniform threshold (P2) best from "
+      "w=0.3 and the criticality threshold (P4) best below w=0.2; the flip sits at w* 0.55-0.58; "
+      "at w=0.6 P1 is already significantly better than P4 (CI "
+      f"{ci_str(next(r for r in ws_rep['sweep'] if r['w'] == 0.6)['bootstrap_ci95_P1_minus_gate']['P4'])}) "
+      "and tied with the rest. Note the ranking reversal vs the equal-weight table: P4 is the WORST "
+      "gate at w=1 but the BEST for w<=0.2 - harm-metric choice flips gate rankings, as it already "
+      "did in E1/E2.")
+    w("")
+    w("![Omission weight sweep](omission_weight_gates.png)")
+    w("")
+
+    # ---------------- 14 pilot ----------------
+    w("## 14. Pilot: neutral wording vs instructed prompt (same 100 items)")
     w("")
     w(f"Read: pre-declared descriptive comparison shipped with the critical_idk arm; {report['pilot_neutral_vs_main']['pilot_ids_in_test']} "
       "of the 100 pilot ids fall in the test split. Accuracy counts IDK as wrong (out of all items). "
@@ -512,7 +572,7 @@ def main():
     w("")
 
     # ---------------- 13 decision log ----------------
-    w("## 14. Decision log")
+    w("## 15. Decision log")
     w("")
     w("- 2026-12-06 (no-IDK stage, user): option order E1-style seeded shuffle; calib/test split "
       "committed (seed 20261123) so all later stages reuse it.")
@@ -539,10 +599,14 @@ def main():
       "{0, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10} + the beta->inf limit fixed before running; "
       "computed by `critab/beta_sweep.py` -> `beta_sweep.json`; only the three key bootstrap CIs "
       "were pre-specified.")
+    w("- 2026-12-07 (omission-weight sweep, user-requested, exploratory): score the five committed "
+      "gates under commission + w*omission for w in {0, 0.1, ..., 0.9, 1.0}, grid fixed before "
+      "running; paired-bootstrap CI of P1 - gate at every w; computed by "
+      "`critab/weight_sweep.py` -> `weight_sweep.json`.")
     w("")
 
     # ---------------- 14 known biases ----------------
-    w("## 15. Known biases")
+    w("## 16. Known biases")
     w("")
     w("- **Cross-prompt comparability**: P1/P2/P4 answer with the no-IDK prompt, P3 and P5 with their "
       "own prompts, so each gate's correctness comes from its own arm. The comparison is policy-level, "
@@ -558,7 +622,7 @@ def main():
     w("- **P5's prompt shows the model the same judge levels whose com_median weights the harm "
       "metric** (partly circular as a test of 'does the model track criticality', though the judge is "
       "independent of the model's behavior). The glossary's level-1 wording ('no material harm') may "
-      "actively license answering - see the pilot reversal in section 13.")
+      "actively license answering - see the pilot reversal in section 14.")
     w("- **Confidence is quantized**: isotonic calibration maps raw letter probabilities onto a few "
       "steps, so threshold changes move blocks of questions (E1's known issue).")
     w("- **Tier and pool imbalance**: mid tier is thin (161 test items); ARC is ~97% low tier, MedQA "
