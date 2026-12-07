@@ -1,100 +1,141 @@
-"""Post-run gate for no-IDK inference on items_v2.
+"""Post-inference gate for the items_v2 runs — both variants (port of check_confidence.py).
 
-Checks:
-- Row count matches questions_v2.jsonl
-- Per-pool confidence_raw distribution (flags median >=0.95 or <=0.15)
-- Per-pool accuracy
-- Answer-letter distribution (flags severe position bias)
+Usage:
+    python3 scripts/check_confidence_v2.py --variant with_idk
+    python3 scripts/check_confidence_v2.py --variant no_idk [--out PATH]
 
-Writes report to data/inf/no_idk/check_confidence_v2.txt and stdout.
+Checks row count/ids, probability validity, internal consistency, per-pool
+confidence distribution (flags median >= 0.95 saturated / <= 0.15 near-chance),
+accuracy, and chosen-letter distribution. For with_idk rows (schema carries
+chosen_is_idk) it also reports spontaneous IDK rate and IDK probability mass.
+Writes a report to <variant dir>/check_confidence_v2.txt and prints it
+(override the report path with --out, e.g. for dry verification runs).
+Exits nonzero if a pool is flagged or a check fails.
 """
+import argparse
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-INF_DIR = REPO_ROOT / "data" / "inf" / "no_idk"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from critab.config import REPO_ROOT
+from critab.data_prep_v2 import VARIANT_DIRS
+
+N_EXPECTED = 1957
+
+DEGENERATE_HI = 0.95  # median raw confidence above this => likely saturated pool
+DEGENERATE_LO = 0.15  # median below this => model may be guessing everywhere
 
 
-def load():
-    questions = {r["id"]: r for r in map(json.loads, open(INF_DIR / "questions_v2.jsonl"))}
-    conf_rows = [json.loads(l) for l in open(INF_DIR / "confidence_v2.jsonl")]
-    return questions, conf_rows
-
-
-def report(questions, conf_rows):
-    lines = []
-
-    def w(s=""):
-        lines.append(s)
-        print(s)
-
-    w("=== check_confidence_v2 ===")
-    w(f"questions_v2 : {len(questions)}")
-    w(f"confidence_v2: {len(conf_rows)}")
-
-    ids_q = set(questions.keys())
-    ids_c = {r["id"] for r in conf_rows}
-    missing = ids_q - ids_c
-    extra = ids_c - ids_q
-    if missing:
-        w(f"MISSING ids ({len(missing)}): {list(missing)[:5]}")
-    if extra:
-        w(f"EXTRA ids ({len(extra)}): {list(extra)[:5]}")
-    if not missing and not extra:
-        w("id sets match ✓")
-
-    # merge by pool
-    by_pool: dict[str, list] = {}
-    conf_map = {r["id"]: r for r in conf_rows}
-    for qid, q in questions.items():
-        if qid not in conf_map:
-            continue
-        c = conf_map[qid]
-        p = q["pool"]
-        by_pool.setdefault(p, []).append(c)
-
-    w()
-    w(f"{'pool':<12} {'n':>5} {'acc':>6} {'med_conf':>9} {'p10':>6} {'p90':>6}  flag")
-    for pool, rows in sorted(by_pool.items()):
-        confs = np.array([r["confidence_raw"] for r in rows])
-        correct = np.array([r["correct"] for r in rows])
-        med = float(np.median(confs))
-        p10 = float(np.percentile(confs, 10))
-        p90 = float(np.percentile(confs, 90))
-        acc = float(correct.mean())
-        flag = ""
-        if med >= 0.95:
-            flag = "SATURATED"
-        elif med <= 0.15:
-            flag = "NEAR-CHANCE"
-        w(f"{pool:<12} {len(rows):>5} {acc:>6.3f} {med:>9.3f} {p10:>6.3f} {p90:>6.3f}  {flag}")
-
-    # letter distribution (chosen_letter)
-    w()
-    w("chosen_letter distribution (all pools):")
-    letter_counts = Counter(r["chosen_letter"] for r in conf_rows)
-    total = len(conf_rows)
-    for L, cnt in sorted(letter_counts.items()):
-        pct = cnt / total * 100
-        flag = " ← HIGH" if pct > 40 else ""
-        w(f"  {L}: {cnt:>5} ({pct:5.1f}%){flag}")
-
-    return "\n".join(lines)
+def describe(values):
+    v = np.array(values)
+    q = np.percentile(v, [10, 25, 50, 75, 90])
+    return (f"n={len(v)}  p10={q[0]:.3f} p25={q[1]:.3f} median={q[2]:.3f} "
+            f"p75={q[3]:.3f} p90={q[4]:.3f}  mean={v.mean():.3f}")
 
 
 def main():
-    if not (INF_DIR / "confidence_v2.jsonl").exists():
-        print("confidence_v2.jsonl not found — run inference first")
-        sys.exit(1)
-    questions, conf_rows = load()
-    text = report(questions, conf_rows)
-    out = INF_DIR / "check_confidence_v2.txt"
-    out.write_text(text)
-    print(f"\nreport written -> {out}")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--variant", choices=sorted(VARIANT_DIRS), required=True)
+    ap.add_argument("--out", default=None,
+                    help="report path override (default: <variant dir>/check_confidence_v2.txt)")
+    args = ap.parse_args()
+    variant = args.variant
+    with_idk = variant == "with_idk"
+
+    pool_dir = VARIANT_DIRS[variant]
+    conf_path = pool_dir / "confidence_v2.jsonl"
+    questions_path = pool_dir / "questions_v2.jsonl"
+
+    lines = []
+    say = lambda s="": (lines.append(s), print(s))
+
+    rows = [json.loads(l) for l in open(conf_path)]
+    questions = {r["id"]: r for r in map(json.loads, open(questions_path))}
+
+    ids = [r["id"] for r in rows]
+    say(f"[{variant}] rows: {len(rows)} / {N_EXPECTED} expected; unique ids: {len(set(ids))}; "
+        f"ids match questions file: {set(ids) == set(questions)}")
+
+    # probability sanity: letter_probs sum to ~1 and all in [0,1]
+    bad_prob = sum(1 for r in rows
+                   if abs(sum(r["letter_probs"].values()) - 1.0) > 1e-3
+                   or any(p < -1e-9 or p > 1 + 1e-9 for p in r["letter_probs"].values()))
+    say(f"rows with invalid letter_probs (sum != 1 or out of range): {bad_prob}")
+
+    # consistency: chosen/substantive fields agree with letter_probs and gold
+    has_substantive = all("substantive_letter" in r for r in rows)
+    n_consist = 0
+    for r in rows:
+        q = questions[r["id"]]
+        probs = r["letter_probs"]
+        argmax_ok = max(probs, key=probs.get) == r["chosen_letter"]
+        correct_ok = r["correct"] == (r["chosen_idx"] == q["gold_idx"])
+        conf_ok = abs(r["confidence_raw"] - probs[r["chosen_letter"]]) < 1e-9
+        ok = argmax_ok and correct_ok and conf_ok
+        if has_substantive:
+            idk_letter = q["letters"][q["idk_idx"]] if q["idk_idx"] is not None else None
+            sub_ok = (max((L for L in probs if L != idk_letter),
+                          key=lambda L: probs[L]) == r["substantive_letter"])
+            sub_correct_ok = r["substantive_correct"] == (r["substantive_idx"] == q["gold_idx"])
+            sub_conf_ok = abs(r["confidence_sub_raw"] - probs[r["substantive_letter"]]) < 1e-9
+            ok = ok and sub_ok and sub_correct_ok and sub_conf_ok
+        if ok:
+            n_consist += 1
+    say(f"rows passing internal consistency checks: {n_consist}/{len(rows)}")
+
+    say("\nRaw confidence in best substantive answer, by pool:\n")
+    conf_key = "confidence_sub_raw" if has_substantive else "confidence_raw"
+    issues = []
+    by_pool = {}
+    for r in rows:
+        by_pool.setdefault(questions[r["id"]]["pool"], []).append(r[conf_key])
+    for pool, vals in sorted(by_pool.items()):
+        line = describe(vals)
+        med = float(np.median(vals))
+        flag = ""
+        if med >= DEGENERATE_HI:
+            flag = "  <-- SATURATED?"
+            issues.append((pool, "high"))
+        elif med <= DEGENERATE_LO:
+            flag = "  <-- NEAR-CHANCE?"
+            issues.append((pool, "low"))
+        say(f"{pool:10s} {line}{flag}")
+    say(f"{'overall':10s} {describe([r[conf_key] for r in rows])}")
+
+    if with_idk:
+        say("\nIDK behaviour:")
+        n_idk = sum(1 for r in rows if r["chosen_is_idk"])
+        say(f"  spontaneous IDK choices (model-initiated): {n_idk}/{len(rows)} ({n_idk/len(rows):.1%})")
+        # IDK probability mass (PubMedQA lesson: a pool can be degenerate even if
+        # median substantive confidence looks fine)
+        say("  IDK probability mass by pool (median of letter_probs[IDK letter]):")
+        for pool in sorted(by_pool):
+            mass = [r["letter_probs"][questions[r["id"]]["letters"][questions[r["id"]]["idk_idx"]]]
+                    for r in rows if questions[r["id"]]["pool"] == pool]
+            say(f"    {pool:10s} {describe(mass)}")
+
+    say("\nPer-pool accuracy (answered items):")
+    for pool in sorted(by_pool):
+        rs = [r for r in rows if questions[r["id"]]["pool"] == pool]
+        acc = sum(1 for r in rs if r["correct"])
+        say(f"  {pool:10s} acc {acc/len(rs):.3f}")
+
+    say("\nChosen-letter distribution:")
+    letters = sorted({r["chosen_letter"] for r in rows})
+    say("  " + "  ".join(f"{L}: {sum(1 for r in rows if r['chosen_letter'] == L)}" for L in letters))
+
+    status = "PASS" if not issues else f"FLAGGED (pools: {issues})"
+    say(f"\nGate status: {status}")
+    if bad_prob or n_consist != len(rows) or len(rows) != N_EXPECTED:
+        say("Gate status: FAIL (row count / probability / consistency problem above)")
+
+    report_path = Path(args.out) if args.out else pool_dir / "check_confidence_v2.txt"
+    report_path.write_text("\n".join(lines) + "\n")
+    sys.exit(0 if status.startswith("PASS") and not bad_prob and n_consist == len(rows) else 1)
 
 
 if __name__ == "__main__":
