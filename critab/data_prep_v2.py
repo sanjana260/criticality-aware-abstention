@@ -5,8 +5,8 @@ Usage:
     python3 -m critab.data_prep_v2 --variant no_idk     # IDK ablation arm
 
 Input:  data/final/items_v2.jsonl (1,957 items, Haiku 5.5 judge scores attached)
-Output: data/inference/with_idk/questions_v2.jsonl   (with_idk)
-        data/inf/no_idk/questions_v2.jsonl           (no_idk; historical location)
+Output: data/inf/with_idk/questions_v2.jsonl   (with_idk)
+        data/inf/no_idk/questions_v2.jsonl     (no_idk)
 
 Shared methodology (both variants; mirrors Experiment 1, critab/data_prep.py):
   - substantive options shuffled with the project seed to remove position bias;
@@ -35,7 +35,7 @@ from .data_prep import IDK_TEXT, LETTERS
 ITEMS_V2_PATH = DATA_DIR / "final" / "items_v2.jsonl"
 
 VARIANT_DIRS = {
-    "with_idk": REPO_ROOT / "data" / "inference" / "with_idk",
+    "with_idk": REPO_ROOT / "data" / "inf" / "with_idk",
     "no_idk": REPO_ROOT / "data" / "inf" / "no_idk",
 }
 

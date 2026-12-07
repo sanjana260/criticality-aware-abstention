@@ -6,7 +6,7 @@
 
 - **items_v2 inference (with-IDK)** complete (2026-12-06): Qwen2.5-3B letter-prob extraction,
   E1 methodology verbatim, on `data/final/items_v2.jsonl` (1,957 items; Haiku judge scores
-  already attached there). Artifacts in `data/inference/with_idk/` — `questions_v2.jsonl`
+  already attached there). Artifacts in `data/inf/with_idk/` — `questions_v2.jsonl`
   (seeded option shuffle, IDK appended last; no calib/test split yet, deferred by user),
   `confidence_v2.jsonl`, `hidden_states_v2.npz`, gate report, README with decision log.
   The complementary **no-IDK arm** (PR #5) lives in `data/inf/no_idk/`. The two pipelines were

@@ -18,7 +18,7 @@ Variant difference is the prompt only:
 
 Input:  <variant dir>/questions_v2.jsonl   (from critab.data_prep_v2 --variant)
 Output: <variant dir>/confidence_v2.jsonl, hidden_states_v2.npy / .npz
-        with_idk -> data/inference/with_idk/, no_idk -> data/inf/no_idk/
+        (data/inf/with_idk/ and data/inf/no_idk/)
 
 Resumable: rows are flushed per batch; rerun skips ids already present.
 Note: the committed no_idk artifacts (PR #5) predate the unified schema and
