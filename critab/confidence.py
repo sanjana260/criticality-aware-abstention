@@ -49,7 +49,8 @@ def letter_token_ids(tok, letters: str) -> dict[str, list[int]]:
 
 
 def extract(model, tok, records, batch_size: int = 4, hidden_dim: int | None = None,
-            resume_ids: set[str] | None = None, mmap_path=None, ids_order=None):
+            resume_ids: set[str] | None = None, mmap_path=None, ids_order=None,
+            conf_path=None):
     """Runs forward passes; results are written incrementally (rows -> JSONL via
     row_writer, hidden states -> memory-mapped npy). Resume skips ids already done.
 
@@ -57,6 +58,8 @@ def extract(model, tok, records, batch_size: int = 4, hidden_dim: int | None = N
     less MPS kernel compilation; less padding waste). Records order is restored
     by the caller via ids_order.
     """
+    if conf_path is None:
+        conf_path = DATA_DIR / "confidence.jsonl"
     # length-sort indices for batching efficiency
     prompts = {r["id"]: build_prompt(tok, r["question"], r["options"], r["letters"]) for r in records}
     cand = {r["id"]: letter_token_ids(tok, r["letters"]) for r in records}
@@ -64,7 +67,7 @@ def extract(model, tok, records, batch_size: int = 4, hidden_dim: int | None = N
     order = sorted([r["id"] for r in records if resume_ids is None or r["id"] not in resume_ids],
                    key=lambda q: len(prompts[q]))
 
-    row_writer = open(DATA_DIR / "confidence.jsonl", "a")
+    row_writer = open(conf_path, "a")
     n_done = len(resume_ids or set())
     n_total = len(records)
     t_start = time.time()
@@ -125,16 +128,17 @@ def extract(model, tok, records, batch_size: int = 4, hidden_dim: int | None = N
     row_writer.close()
 
 
-def main():
-    records = [json.loads(l) for l in open(DATA_DIR / "questions.jsonl")]
+def run_pool(records, conf_path, hs_npy_path, hs_npz_path, batch_size: int = 4):
+    """Shared driver: load model on MPS, resume from conf_path, extract, save npz."""
+    from pathlib import Path
+    conf_path, hs_npy_path, hs_npz_path = Path(conf_path), Path(hs_npy_path), Path(hs_npz_path)
     tok = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     tok.padding_side = "left"
 
-    # Resume support: skip ids already in confidence.jsonl; reuse mmap array.
+    # Resume support: skip ids already in conf_path; reuse mmap array.
     done_ids = set()
-    conf_path = DATA_DIR / "confidence.jsonl"
     if conf_path.exists():
         with open(conf_path) as f:
             for line in f:
@@ -143,11 +147,10 @@ def main():
                 except json.JSONDecodeError:  # partial line from a killed run
                     break
     ids_order = [r["id"] for r in records]
-    hs_path = DATA_DIR / "hidden_states.npy"
+    hs_path = hs_npy_path
     if hs_path.exists():
         mmap = np.lib.format.open_memmap(hs_path, mode="r+")
     else:
-        probe = letter_token_ids(tok, records[0]["letters"])
         mmap = None  # created after first forward pass reveals hidden dim
 
     try:
@@ -176,11 +179,18 @@ def main():
 
     todo = [r for r in records if r["id"] not in done_ids]
     print(f"[confidence] resuming: {len(done_ids)} done, {len(todo)} to go")
-    extract(model, tok, records, batch_size=4, resume_ids=done_ids, mmap_path=mmap, ids_order=ids_order)
+    extract(model, tok, records, batch_size=batch_size, resume_ids=done_ids,
+            mmap_path=mmap, ids_order=ids_order, conf_path=conf_path)
 
     ids = np.array(ids_order)
-    np.savez(DATA_DIR / "hidden_states.npz", ids=ids, X=np.load(hs_path, mmap_mode="r")[:])
-    print(f"wrote {len(done_ids) + len(todo)} rows -> data/confidence.jsonl, data/hidden_states.npz")
+    np.savez(hs_npz_path, ids=ids, X=np.load(hs_path, mmap_mode="r")[:])
+    print(f"wrote {len(done_ids) + len(todo)} rows -> {conf_path}, {hs_npz_path}")
+
+
+def main():
+    records = [json.loads(l) for l in open(DATA_DIR / "questions.jsonl")]
+    run_pool(records, DATA_DIR / "confidence.jsonl", DATA_DIR / "hidden_states.npy",
+             DATA_DIR / "hidden_states.npz")
 
 
 if __name__ == "__main__":

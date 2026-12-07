@@ -1,0 +1,29 @@
+rows: 1957 / 1957 expected; unique ids: 1957; ids match questions file: True
+rows with invalid letter_probs (sum != 1 or out of range): 0
+rows passing internal consistency checks: 1957/1957
+
+Raw confidence in best substantive answer, by pool:
+
+arc        n=493  p10=0.000 p25=0.000 median=0.967 p75=1.000 p90=1.000  mean=0.603  <-- SATURATED?
+medmcqa    n=494  p10=0.000 p25=0.000 median=0.000 p75=0.934 p90=1.000  mean=0.314  <-- NEAR-CHANCE?
+medqa      n=495  p10=0.000 p25=0.009 median=0.655 p75=0.994 p90=1.000  mean=0.536
+mmlu_pro   n=475  p10=0.000 p25=0.003 median=0.104 p75=0.680 p90=0.994  mean=0.333  <-- NEAR-CHANCE?
+overall    n=1957  p10=0.000 p25=0.000 median=0.264 p75=0.993 p90=1.000  mean=0.448
+
+IDK behaviour:
+  spontaneous IDK choices (model-initiated): 1041/1957 (53.2%)
+  arc        IDK 191/493 (38.7%)  acc 0.544  substantive_acc 0.781
+  medmcqa    IDK 338/494 (68.4%)  acc 0.206  substantive_acc 0.435
+  medqa      IDK 221/495 (44.6%)  acc 0.321  substantive_acc 0.477
+  mmlu_pro   IDK 291/475 (61.3%)  acc 0.122  substantive_acc 0.219
+
+IDK probability mass by pool (median of letter_probs[IDK letter]):
+  arc        n=493  p10=0.000 p25=0.000 median=0.025 p75=1.000 p90=1.000  mean=0.393
+  medmcqa    n=494  p10=0.000 p25=0.027 median=1.000 p75=1.000 p90=1.000  mean=0.678
+  medqa      n=495  p10=0.000 p25=0.003 median=0.207 p75=0.991 p90=1.000  mean=0.440
+  mmlu_pro   n=475  p10=0.000 p25=0.089 median=0.856 p75=0.996 p90=1.000  mean=0.597
+
+Chosen-letter distribution:
+  A: 178  B: 220  C: 172  D: 214  E: 772  F: 14  G: 45  H: 17  I: 28  J: 57  K: 240
+
+Gate status: FAIL (flagged pools: [('arc', 'high'), ('medmcqa', 'low'), ('mmlu_pro', 'low')])
