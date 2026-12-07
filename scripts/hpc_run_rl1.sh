@@ -30,7 +30,7 @@ set -euo pipefail
 MODE="${MODE:-full}"
 RUN_ID="${RUN_ID:-armc_seed0}"
 ENV_DIR=/scratch/$USER/envs/critab
-PROJECT=/scratch/$USER/criticality-abstain
+PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
 export TOKENIZERS_PARALLELISM=false
 PYTHON=$ENV_DIR/bin/python

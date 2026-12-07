@@ -27,3 +27,7 @@ Decision log and provenance for the RL 1 data namespace. See the approved plan
   `critab/config_rl1.py` before any test-split metric (approved plan, M1).
 - 2026-12-07: judge cross-check (GLM E2 rubric vs Haiku, 60 stratified questions) added as
   launch gate per user decision.
+- 2026-12-07 (user decision): gate DEFERRED past the cluster smoke — glm-5.3 is
+  rate-limited (Coding-Plan window; standard endpoint lacks balance for 5.3, glm-4.6
+  available as logged-deviation fallback). The gate result gates the FULL run, not the
+  smoke. `scripts/judge_gate_rl1.py` is resumable/cached for whenever the window resets.

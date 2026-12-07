@@ -14,7 +14,7 @@
 set -euo pipefail
 
 ENV_DIR=/scratch/$USER/envs/critab
-PROJECT=/scratch/$USER/criticality-abstain
+PROJECT=${RL1_PROJECT:-/scratch/$USER/criticality-aware-abstention}
 export HF_HOME=/scratch/$USER/.cache/huggingface
 
 echo "=== rl1 bootstrap on $(hostname) ==="
@@ -40,12 +40,20 @@ $PIP install --retries 10 --timeout 60 \
   "transformers>=4.51" accelerate peft sentencepiece \
   pandas numpy scipy matplotlib tabulate python-dotenv openai
 
-# --- project code: rsync from the Mac (this repo has no remote install) ---
-# From the Mac, run:
-#   rsync -av --exclude data/exp_rl1_smoke --exclude ".git" --exclude "data/final" \
-#     <repo>/critab <repo>/scripts /scratch/$USER/criticality-abstention/
-# (data/final stays local; ship only the small derived bundles instead)
-mkdir -p "$PROJECT"
+# --- project code: clone/pull from GitHub (branch gwangju/criticality-rl) ---
+# NOTE (playbook): the private remote needs a PAT; git cannot prompt under nohup.
+# A pull failure is a WARNING — keep the clone current by pulling once in the
+# FOREGROUND after `git config --global credential.helper store`.
+REPO_URL=${RL1_REPO_URL:-https://github.com/sanjana260/criticality-aware-abstention.git}
+BRANCH=${RL1_BRANCH:-gwangju/criticality-rl}
+if [ -d "$PROJECT/.git" ]; then
+  git -C "$PROJECT" fetch origin "$BRANCH" \
+    && git -C "$PROJECT" checkout "$BRANCH" \
+    && git -C "$PROJECT" reset --hard "origin/$BRANCH" \
+    || echo "WARNING: could not update clone (credentials?) — using existing checkout"
+else
+  git clone --branch "$BRANCH" "$REPO_URL" "$PROJECT"
+fi
 
 # --- model staging (cache-resumable; ~6.2 GB) ---
 "$ENV_DIR/bin/python" - <<'EOF'
