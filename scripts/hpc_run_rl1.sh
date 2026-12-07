@@ -1,0 +1,60 @@
+#!/bin/bash
+# RL 1 on the NYU torch cluster — train (arm C) + eval readout in one GPU job.
+#
+# Modes (env var MODE, default full):
+#   MODE=parity  short job: parity gate only (base model, all 586 calib ids, batch 1)
+#   MODE=smoke   short job: 20 prompts x 5 steps in data/exp_rl1_smoke/
+#   MODE=full    the real run: train ~60 steps, then eval readout on the test split
+#
+# Playbook rules baked in: env interpreter $PYTHON (never bare python3), smoke
+# runs ONE AT A TIME (shared sandbox), resume makes a kill = resubmit, HF cache
+# on scratch, log to /scratch/$USER/logs.
+#
+# Submit:
+#   MODE=full  sbatch --account=torch_pr_932_general --gres=gpu:1 \
+#     --constraint='h200|l40s' --cpus-per-task=4 --mem=96G --time=04:00:00 \
+#     scripts/hpc_run_rl1.sh
+#   MODE=parity sbatch ... --mem=48G --time=01:00:00 scripts/hpc_run_rl1.sh
+#   MODE=smoke  sbatch ... --mem=48G --time=00:30:00 scripts/hpc_run_rl1.sh
+#SBATCH --job-name=rl1
+#SBATCH --account=torch_pr_932_general
+#SBATCH --gres=gpu:1
+#SBATCH --constraint=h200|l40s
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=96G
+#SBATCH --time=04:00:00
+#SBATCH --output=/scratch/%u/logs/%j_%x_%x.out
+#SBATCH --error=/scratch/%u/logs/%j_%x.err
+
+set -euo pipefail
+MODE="${MODE:-full}"
+RUN_ID="${RUN_ID:-armc_seed0}"
+ENV_DIR=/scratch/$USER/envs/critab
+PROJECT=/scratch/$USER/criticality-abstain
+export HF_HOME=/scratch/$USER/.cache/huggingface
+export TOKENIZERS_PARALLELISM=false
+PYTHON=$ENV_DIR/bin/python
+
+mkdir -p /scratch/$USER/logs
+cd "$PROJECT"
+
+echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID node=$(hostname) ==="
+nvidia-smi -L || true
+$PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
+
+if [ "$MODE" = "parity" ]; then
+  $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+
+elif [ "$MODE" = "smoke" ]; then
+  # sandbox namespace; smoke jobs must never run concurrently
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke
+  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1_smoke/${RUN_ID}" --smoke || true
+
+elif [ "$MODE" = "full" ]; then
+  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1/${RUN_ID}" \
+      --run-dir "data/exp_rl1/${RUN_ID}"
+  $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
+else
+  echo "unknown MODE=$MODE" && exit 1
+fi
+echo "=== rl1 job done ==="

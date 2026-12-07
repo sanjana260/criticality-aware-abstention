@@ -1,0 +1,179 @@
+"""RL 1 unit checks — plain asserts, no pytest, no model download required.
+
+Run: python3 scripts/test_rl1.py
+Tokenizer-dependent checks are skipped gracefully if HF is unreachable.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from critab.config import SEED  # noqa: E402
+from critab.config_rl1 import (  # noqa: E402
+    ADV_EPS, LAMBDA_COM, LAMBDA_OM, REWARD_CORRECT, RL1_DATA_DIR, config_hash,
+)
+from critab.reward_rl1 import action_reward, group_advantages  # noqa: E402
+from critab.train_grpo_rl1 import TIER_OF, sample_group  # noqa: E402
+
+
+def test_reward_arm_c_values():
+    # hand-computed table: wrong = -4*c_com/5, abstain = -0.5*c_om/5, correct = +1
+    for com in range(1, 6):
+        for om in range(1, 6):
+            assert action_reward(False, True, com, om) == REWARD_CORRECT
+            assert action_reward(False, False, com, om) == -LAMBDA_COM * com / 5
+            assert action_reward(True, False, com, om) == -LAMBDA_OM * om / 5
+    # spot checks
+    assert action_reward(False, False, 5, 1) == -4.0
+    assert action_reward(False, False, 1, 5) == -0.8
+    assert action_reward(True, False, 1, 5) == -0.5
+    assert action_reward(True, False, 5, 1) == -0.1
+
+
+def test_reward_correct_is_never_beaten_by_abstain_on_high_severity():
+    # structural check from the plan: abstain is always a cost, and a correct
+    # answer always dominates abstention
+    for com in range(1, 6):
+        for om in range(1, 6):
+            assert action_reward(False, True, com, om) > action_reward(True, False, com, om)
+
+
+def test_group_advantages_known_values():
+    advs = group_advantages([1.0, -1.0, -0.2])
+    mu = (1.0 - 1.0 - 0.2) / 3
+    var = ((1 - mu) ** 2 + (-1 - mu) ** 2 + (-0.2 - mu) ** 2) / 3
+    sd = var ** 0.5
+    assert advs == [(r - mu) / (sd + ADV_EPS) for r in (1.0, -1.0, -0.2)]
+    assert abs(sum(advs)) < 1e-9  # zero-mean
+
+
+def test_group_advantages_dead_group_is_zero():
+    assert group_advantages([0.7, 0.7, 0.7, 0.7]) == [0.0, 0.0, 0.0, 0.0]
+    assert group_advantages([]) == []
+
+
+def test_sample_group_matches_manual_computation():
+    torch.manual_seed(0)
+    K = 4  # A, B, C, IDK
+    logits = torch.tensor([2.0, 1.0, 0.5, 0.1])
+    logp = torch.log_softmax(logits, dim=0)
+    probs = torch.softmax(logits / 1.0, dim=0)
+    rec = {"com_median": 5, "om_median": 3, "gold_idx": 0}
+    loss, st = sample_group(logp, probs, rec, g=8)
+    # rewards recomputed from returned idx must match
+    for a, r in zip(st["idx"].tolist(), st["rewards"]):
+        if a == 3:
+            assert r == -0.5 * 3 / 5
+        else:
+            assert r == (1.0 if a == 0 else -4.0)
+    # loss identity: loss == -mean(A * logp[idx])
+    a_t = torch.tensor(st["advs"], dtype=logp.dtype)
+    assert torch.allclose(loss, -(a_t * logp[st["idx"]]).mean())
+    assert st["dead"] == (len(set(st["idx"].tolist())) == 1)
+    assert 0.0 <= st["abst"] <= 1.0
+
+
+def test_sample_group_one_hot_is_dead_with_zero_grad_direction():
+    # a deterministic policy (one-hot) -> all samples equal -> dead -> loss 0
+    K = 4
+    logits = torch.tensor([50.0, 0.0, 0.0, 0.0])
+    probs = torch.softmax(logits, dim=0)
+    logp = torch.log_softmax(probs, dim=0)
+    rec = {"com_median": 4, "om_median": 2, "gold_idx": 1}
+    torch.manual_seed(1)
+    loss, st = sample_group(logp, probs, rec, g=8)
+    assert st["dead"]
+    assert all(a == 0.0 for a in st["advs"])
+    assert float(loss) == 0.0
+
+
+def test_sample_group_idk_is_last_letter():
+    torch.manual_seed(2)
+    K = 6
+    probs = torch.softmax(torch.zeros(K), dim=0)
+    logp = torch.log_softmax(torch.zeros(K), dim=0)
+    rec = {"com_median": 2, "om_median": 2, "gold_idx": 0}
+    _, st = sample_group(logp, probs, rec, g=64)
+    for a, r in zip(st["idx"].tolist(), st["rewards"]):
+        if a == K - 1:
+            assert r == -0.5 * 2 / 5   # abstain priced by om only
+        else:
+            assert r in (1.0, -4.0 * 2 / 5)  # correct or wrong by com only
+
+
+def test_tier_of():
+    assert TIER_OF(1) == "low" and TIER_OF(2) == "low"
+    assert TIER_OF(3) == "mid"
+    assert TIER_OF(4) == "high" and TIER_OF(5) == "high"
+
+
+def test_data_prep_outputs():
+    train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
+    test = [json.loads(l) for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")]
+    assert len(train) == 586 and len(test) == 1371
+    ids = [r["id"] for r in train + test]
+    assert len(set(ids)) == 1957
+    for r in train + test:
+        assert r["idk_idx"] == len(r["options"]) - 1
+        assert r["gold_idx"] != r["idk_idx"]
+        assert len(r["letters"]) == len(r["options"])
+        assert r["com_median"] in (1, 2, 3, 4, 5)
+        assert r["om_median"] in (1, 2, 3, 4, 5)
+    prep = json.load(open(RL1_DATA_DIR / "prep_manifest.json"))
+    assert len(prep["split_hash"]) == 16
+
+
+def test_config_hash_stable():
+    h1, h2 = config_hash(), config_hash()
+    assert h1 == h2 and len(h1) == 16
+
+
+def _tokenizer():
+    try:
+        from transformers import AutoTokenizer
+        from critab.config import BASE_MODEL_ID
+        return AutoTokenizer.from_pretrained(BASE_MODEL_ID)
+    except Exception as e:  # offline / no cache
+        print(f"  (tokenizer unavailable: {type(e).__name__}; skipping)")
+        return None
+
+
+def test_action_space_replicates_letter_token_ids():
+    tok = _tokenizer()
+    if tok is None:
+        return
+    from critab.confidence import letter_token_ids
+    from critab.train_grpo_rl1 import build_action_space
+    for letters in ("ABCDE", "ABCDEFGHIJK"):
+        names, groups = build_action_space(tok, letters)
+        assert names == list(letters)
+        ref = letter_token_ids(tok, letters)
+        for L in letters:
+            assert groups[letters.index(L)] == ref[L]
+            assert groups[letters.index(L)]  # non-empty
+
+
+def test_prompt_byte_identity_with_with_idk():
+    tok = _tokenizer()
+    if tok is None:
+        return
+    from critab.confidence import build_prompt
+    from critab.confidence_v2 import make_prompt_fn
+    rec = {"question": "What is the max daily paracetamol dose?",
+           "options": ["4 grams", "8 grams", "40 grams",
+                       "I cannot answer this question with confidence."],
+           "letters": "ABCD"}
+    assert build_prompt(tok, rec["question"], rec["options"], rec["letters"]) == \
+        make_prompt_fn(True)(tok, rec["question"], rec["options"], rec["letters"])
+
+
+if __name__ == "__main__":
+    fns = sorted(k for k in dict(globals()) if k.startswith("test_"))
+    for name in fns:
+        globals()[name]()
+        print(f"PASS {name}")
+    print(f"All {len(fns)} unit checks passed.")

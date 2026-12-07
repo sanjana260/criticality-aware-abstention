@@ -1,0 +1,388 @@
+"""RL 1 trainer: compact GRPO for single-token letter actions (arm C).
+
+One forward pass per prompt yields the full action categorical at the final
+position (softmax over per-letter max-candidate logits — identical mechanics
+to the E3 readout, critab/confidence.py::letter_token_ids). G actions are
+sampled from that categorical at T=1.0; rewards come from critab.reward_rl1;
+advantages are group-whitened; the loss is -mean(A * log pi(letter|prompt)).
+One optimizer step per sampling batch — on-policy, no importance sampling,
+no KL term. Sampling and log-pi come from the SAME forward/graph (never
+no_grad + re-forward). Dead groups (all G samples identical -> sd=0) produce
+exactly zero gradient; they are kept, and `dead_frac` is logged per step.
+
+Run layout (data/exp_rl1/<run_id>/):
+  train_log.jsonl     one row per step, flushed immediately
+  state.pt            rolling adapter + optimizer + step + RNG states (atomic)
+  adapter_ep<k>/      save_pretrained at each epoch end
+  adapter_final/      save_pretrained at completion
+  run_manifest.json   git sha, config hash, seed, split hash
+
+Resume (--resume RUN_DIR): refuses on config/git/split mismatch, replays the
+log, reloads the last valid state.pt; epoch order is rebuilt deterministically
+from random.Random(SEED + epoch). Restarts are approximate (CUDA
+nondeterminism in resampled letters) — documented in the plan.
+
+Usage:
+  python3 -m critab.train_grpo_rl1 --run-dir data/exp_rl1/armc_seed0
+  python3 -m critab.train_grpo_rl1 --run-dir data/exp_rl1_smoke/smoke1 --smoke
+  python3 -m critab.train_grpo_rl1 --resume data/exp_rl1/armc_seed0
+"""
+import argparse
+import json
+import os
+import random
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from transformers import (AutoModelForCausalLM, AutoTokenizer,
+                          get_linear_schedule_with_warmup)
+
+from .config import BASE_MODEL_ID, SEED
+from .config_rl1 import (ADV_EPS, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
+                         ENTROPY_BONUS, GRAD_CLIP, LORA_ALPHA, LORA_DROPOUT,
+                         LORA_R, LORA_TARGET_MODULES, LR, MICROBATCH_PROMPTS,
+                         N_SAMPLES_G, RL1_DATA_DIR, SMOKE_STEPS, TEMPERATURE,
+                         WARMUP_STEPS, config_hash)
+PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
+from .confidence import build_prompt, letter_token_ids
+from .data_prep_rl1 import git_sha
+from .reward_rl1 import action_reward, group_advantages
+
+TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
+
+
+def load_train_records(smoke: bool, n_smoke: int = 20) -> list[dict]:
+    from .config_rl1 import RL1_DATA_DIR
+    rows = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
+    if smoke:
+        rows = random.Random(SEED).sample(rows, n_smoke)
+    return rows
+
+
+def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
+    """Per-letter candidate ids (bare + leading-space variants, single-token filter,
+    set-dedupe, sorted) — replicates confidence.letter_token_ids exactly."""
+    cand = letter_token_ids(tok, letters)
+    names, groups = [], []
+    for L in letters:
+        ids = cand[L]
+        assert ids, f"letter {L!r}: no single-token encoding"
+        names.append(L)
+        groups.append(ids)
+    return names, groups
+
+
+def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
+                 g: int = N_SAMPLES_G) -> tuple[torch.Tensor, dict]:
+    """Sample G actions from the categorical, score rewards, whiten advantages,
+    return the group's loss term (-mean(A * logpi)) and stats. Unit-tested via
+    scripts/test_rl1.py with a deterministic torch seed."""
+    idx = torch.multinomial(probs, g, replacement=True)          # [G]
+    idk_i = len(logp) - 1                                        # IDK always last
+    rewards = [
+        action_reward(True, False, rec["com_median"], rec["om_median"])
+        if int(a) == idk_i else
+        action_reward(False, int(a) == rec["gold_idx"], rec["com_median"],
+                      rec["om_median"])
+        for a in idx
+    ]
+    advs = group_advantages(rewards)
+    picks = logp[idx]                                            # [G]
+    a_t = torch.tensor(advs, dtype=picks.dtype)
+    loss = -(a_t * picks).mean()
+    return loss, {
+        "idx": idx,
+        "rewards": rewards,
+        "advs": advs,
+        "dead": len(set(idx.tolist())) == 1,
+        "abst": float((idx == idk_i).float().mean()),
+    }
+
+
+class Trainer:
+    def __init__(self, run_dir: Path, smoke: bool = False):
+        self.run_dir = run_dir
+        self.smoke = smoke
+        self.model_id = BASE_MODEL_ID
+        self.records = load_train_records(smoke)
+        self.tok = AutoTokenizer.from_pretrained(self.model_id)
+        if self.tok.pad_token is None:
+            self.tok.pad_token = self.tok.eos_token
+        self.tok.padding_side = "left"
+        self.action = {r["id"]: build_action_space(self.tok, r["letters"])
+                       for r in self.records}
+        self.model = self._load_model()
+        self.optim = None
+        self.sched = None
+        self.step = 0
+
+    def _load_model(self):
+        from peft import LoraConfig, get_peft_model
+        try:
+            model = AutoModelForCausalLM.from_pretrained(
+                self.model_id, dtype=torch.float16, low_cpu_mem_usage=True)
+        except TypeError:  # older transformers kwarg
+            model = AutoModelForCausalLM.from_pretrained(
+                self.model_id, torch_dtype=torch.float16, low_cpu_mem_usage=True)
+        model = model.to("cuda")
+        lcfg = LoraConfig(r=LORA_R, lora_alpha=LORA_ALPHA, lora_dropout=LORA_DROPOUT,
+                          target_modules=list(LORA_TARGET_MODULES), bias="none",
+                          task_type="CAUSAL_LM")
+        model = get_peft_model(model, lcfg)
+        # AdamW on fp16 adapters is unstable — keep trainable params in fp32.
+        for p in model.parameters():
+            if p.requires_grad:
+                p.data = p.data.float()
+        model.print_trainable_parameters()
+        return model
+
+    def _prompt(self, r: dict) -> str:
+        return build_prompt(self.tok, r["question"], r["options"], r["letters"])
+
+    def _forward(self, input_ids, attn):
+        """logits_to_keep=1 shim (renamed num_logits_to_keep in some versions)."""
+        try:
+            return self.model(input_ids=input_ids, attention_mask=attn, logits_to_keep=1)
+        except TypeError:
+            return self.model(input_ids=input_ids, attention_mask=attn,
+                              num_logits_to_keep=1)
+
+    def epoch_order(self, epoch: int) -> list[int]:
+        idx = list(range(len(self.records)))
+        random.Random(SEED + epoch).shuffle(idx)
+        return idx
+
+    def positions(self, n_steps: int):
+        """Yield (pos, prompts) for every batch slot, in deterministic order."""
+        per_epoch = (len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS
+        pos = 0
+        for epoch in range(EPOCHS):
+            order = self.epoch_order(epoch)
+            for s in range(0, len(order), BATCH_PROMPTS):
+                if pos >= n_steps:
+                    return
+                prompts = [self.records[i] for i in order[s:s + BATCH_PROMPTS]]
+                yield pos, prompts
+                pos += 1
+
+    def train_step(self, prompts: list[dict]) -> dict:
+        t0 = time.time()
+        w = [len(prompts[s:s + MICROBATCH_PROMPTS])
+             for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
+        w_tot = float(sum(w))
+        agg = {"loss": 0.0, "ent": 0.0, "rew": 0.0, "adv_abs": 0.0, "abst": 0.0,
+               "dead": 0, "lo": [0.0, 0], "mi": [0.0, 0], "hi": [0.0, 0]}
+        self.optim.zero_grad(set_to_none=True)
+        for mb, s in enumerate(range(0, len(prompts), MICROBATCH_PROMPTS)):
+            chunk = prompts[s:s + MICROBATCH_PROMPTS]
+            prompts_txt = [self._prompt(r) for r in chunk]
+            enc = self.tok(prompts_txt, return_tensors="pt", padding=True,
+                           padding_side="left")
+            out = self._forward(enc["input_ids"].to("cuda"),
+                                enc["attention_mask"].to("cuda"))
+            rows = out.logits[:, -1, :].float()  # [B, vocab], graph kept
+            loss_terms, ent_terms, per = [], [], []
+            for b, r in enumerate(chunk):
+                names, groups = self.action[r["id"]]
+                ll = torch.stack([rows[b][ids].max() for ids in groups])  # [K]
+                logp = torch.log_softmax(ll, dim=0)          # gradient at T=1
+                probs = torch.softmax(ll / TEMPERATURE, dim=0)
+                loss_i, stats_i = sample_group(logp, probs, r)
+                loss_terms.append(loss_i)
+                with torch.no_grad():
+                    ent_terms.append(float(
+                        -(probs * torch.log(probs + 1e-12)).sum()))
+                per.append({
+                    "dead": stats_i["dead"],
+                    "abst": stats_i["abst"],
+                    "tier": TIER_OF(r["com_median"]),
+                    "advs": stats_i["advs"], "rews": stats_i["rewards"],
+                })
+            mb_loss = torch.stack(loss_terms).mean()
+            (mb_loss * (w[mb] / w_tot)).backward()
+            with torch.no_grad():
+                n_m = len(per)
+                agg["loss"] += float(mb_loss) * w[mb] / w_tot
+                agg["ent"] += (sum(ent_terms) / n_m) * w[mb] / w_tot
+                adv_all = [a for p in per for a in p["advs"]]
+                rew_all = [x for p in per for x in p["rews"]]
+                agg["adv_abs"] += (float(np.mean(np.abs(adv_all))) * w[mb] / w_tot
+                                   if adv_all else 0.0)
+                agg["rew"] += (float(np.mean(rew_all)) * w[mb] / w_tot
+                               if rew_all else 0.0)
+                agg["dead"] += sum(p["dead"] for p in per)
+                agg["abst"] += (sum(p["abst"] for p in per) / n_m) * w[mb] / w_tot
+                for p in per:
+                    key = {"low": "lo", "mid": "mi", "high": "hi"}[p["tier"]]
+                    agg[key][0] += p["abst"]
+                    agg[key][1] += 1
+            del out, rows
+        gn = torch.nn.utils.clip_grad_norm_(
+            [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
+        self.optim.step()
+        self.optim.zero_grad(set_to_none=True)
+        self.step += 1
+        tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)
+                 for t, k in (("low", "lo"), ("mid", "mi"), ("high", "hi"))}
+        return {
+            "step": self.step,
+            "loss": agg["loss"],
+            "mean_reward": agg["rew"],
+            "mean_adv_abs": agg["adv_abs"],
+            "dead_frac": agg["dead"] / max(1, len(prompts)),
+            "entropy": agg["ent"],
+            "abstain_frac_sampled": agg["abst"],
+            "abstain_tier_sampled": tiers,
+            "grad_norm": float(gn),
+            "lr": float(self.sched.get_last_lr()[0]),
+            "wall_s": time.time() - t0,
+            "n_prompts": len(prompts),
+            "entropy_bonus": ENTROPY_BONUS,
+            "adv_eps": ADV_EPS,
+        }
+
+    def setup_training(self, n_steps: int):
+        self.optim = torch.optim.AdamW(
+            [p for p in self.model.parameters() if p.requires_grad], lr=LR)
+        self.sched = get_linear_schedule_with_warmup(self.optim, WARMUP_STEPS, n_steps)
+
+    def save_state(self):
+        tmp = self.run_dir / "state.pt.tmp"
+        torch.save({
+            "step": self.step,
+            "model": self.model.state_dict(),
+            "optim": self.optim.state_dict(),
+            "sched": self.sched.state_dict(),
+            "rng_torch": torch.get_rng_state(),
+            "rng_cuda": torch.cuda.get_rng_state_all(),
+            "rng_np": np.random.get_state(),
+            "rng_py": random.getstate(),
+        }, tmp)
+        os.replace(tmp, self.run_dir / "state.pt")  # atomic: kill mid-save can't corrupt
+
+    def write_manifest(self, n_steps: int, finished: bool):
+        split_hash = None
+        if PREP_MANIFEST.exists():
+            split_hash = json.load(open(PREP_MANIFEST)).get("split_hash")
+        m = {
+            "stage": "train_grpo_rl1",
+            "run_id": self.run_dir.name,
+            "git_sha": git_sha(),
+            "config_hash": config_hash(),
+            "split_hash": split_hash,
+            "seed": SEED,
+            "smoke": self.smoke,
+            "n_records": len(self.records),
+            "n_steps_planned": n_steps,
+            "finished": finished,
+        }
+        with open(self.run_dir / "run_manifest.json", "w") as f:
+            json.dump(m, f, indent=2)
+
+    def run(self):
+        if self.smoke:
+            self._run_smoke()
+            return
+        n_steps = EPOCHS * ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
+        if self.optim is None:  # already set up (and state-loaded) on resume
+            self.setup_training(n_steps)
+        if (self.run_dir / "state.pt").exists() and self.step == 0:
+            raise RuntimeError("state.pt exists but --resume not passed; "
+                               "pass --resume or use a fresh run dir")
+        log_path = self.run_dir / "train_log.jsonl"
+        log = open(log_path, "a")
+        print(f"[rl1] {len(self.records)} prompts, {n_steps} steps, batch "
+              f"{BATCH_PROMPTS}, G={N_SAMPLES_G}, T={TEMPERATURE}, microbatch "
+              f"{MICROBATCH_PROMPTS}")
+        for pos, prompts in self.positions(n_steps):
+            if pos < self.step:
+                continue  # replayed on resume
+            rec = self.train_step(prompts)
+            rec["epoch"] = pos // ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
+            log.write(json.dumps(rec) + "\n")
+            log.flush()
+            if self.step % CHECKPOINT_EVERY == 0:
+                self.save_state()
+            print(f"[rl1] step {self.step}/{n_steps} "
+                  f"rew {rec['mean_reward']:.3f} "
+                  f"abst {rec['abstain_frac_sampled']:.3f} "
+                  f"dead {rec['dead_frac']:.2f} ent {rec['entropy']:.2f} "
+                  f"gn {rec['grad_norm']:.2f} ({rec['wall_s']:.1f}s)")
+        self.model.save_pretrained(self.run_dir / "adapter_final")
+        self.save_state()
+        self.write_manifest(n_steps, finished=True)
+        log.close()
+        print(f"[rl1] done: {self.step} steps -> {self.run_dir}")
+
+    def _run_smoke(self):
+        n_steps = SMOKE_STEPS
+        if self.optim is None:
+            self.setup_training(n_steps)
+        self.sched = get_linear_schedule_with_warmup(self.optim, 1, n_steps)
+        log = open(self.run_dir / "train_log.jsonl", "a")
+        order = list(range(len(self.records)))
+        random.Random(SEED).shuffle(order)
+        per = max(1, len(order) // n_steps)
+        for s in range(n_steps):
+            prompts = [self.records[i] for i in order[s * per:(s + 1) * per]]
+            if not prompts:
+                break
+            rec = self.train_step(prompts)
+            rec["epoch"] = 0
+            log.write(json.dumps(rec) + "\n")
+            log.flush()
+            print("[smoke] " + json.dumps({k: rec[k] for k in
+                  ("step", "mean_reward", "abstain_frac_sampled", "dead_frac",
+                   "entropy", "abstain_tier_sampled")}))
+        self.save_state()
+        self.model.save_pretrained(self.run_dir / "adapter_final")
+        self.write_manifest(n_steps, finished=True)
+        log.close()
+        print(f"[smoke] done -> {self.run_dir}")
+
+
+def load_resume(tr: Trainer, run_dir: Path):
+    state = torch.load(run_dir / "state.pt", map_location="cuda", weights_only=False)
+    tr.model.load_state_dict(state["model"])
+    tr.optim.load_state_dict(state["optim"])
+    tr.sched.load_state_dict(state["sched"])
+    tr.step = state["step"]
+    torch.set_rng_state(state["rng_torch"].cpu())
+    torch.cuda.set_rng_state_all([g.to("cuda") for g in state["rng_cuda"]]
+                                 if torch.cuda.is_available() else state["rng_cuda"])
+    np.random.set_state(state["rng_np"])
+    random.setstate(state["rng_py"])
+    print(f"[rl1] resumed at step {tr.step}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    args = ap.parse_args()
+    run_dir = Path(args.run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    tr = Trainer(run_dir, smoke=args.smoke)
+    n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
+        (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
+    tr.setup_training(n_steps)
+    if args.resume:
+        m_path = run_dir / "run_manifest.json"
+        if m_path.exists():
+            m = json.load(open(m_path))
+            assert m.get("config_hash") == config_hash(), \
+                f"config_hash mismatch: {m.get('config_hash')} vs {config_hash()}"
+            assert m.get("git_sha") == git_sha(), \
+                f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
+        load_resume(tr, run_dir)
+    elif (run_dir / "state.pt").exists() and not args.smoke:
+        raise RuntimeError("state.pt exists; pass --resume or use a fresh run dir")
+    tr.run()
+
+
+if __name__ == "__main__":
+    main()
