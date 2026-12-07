@@ -155,6 +155,89 @@ def plot_idk_uplift(report):
     print("saved idk_uplift_gates.png")
 
 
+def plot_beta_sweep():
+    """Two-panel beta sweep figure (reads beta_sweep.json).
+
+    (a) frontier: abstention vs combined harm, derived-family points annotated with beta,
+        P2 sweep line and the committed gates for reference.
+    (b) weighted harm (commission + beta*omission) vs beta for the derived rule and the gates.
+    """
+    beta_rep = json.load(open(EXP4_DIR / "beta_sweep.json"))
+    rep = json.load(open(EXP4_DIR / "evaluation_gates.json"))
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+    # (a) frontier
+    ax = axes[0]
+    sweep = [s for s in beta_rep["sweep"] if s["beta"] > 0]
+    ax.plot([m["coverage"] for m in rep["P2_sweep"]],
+            [m["combined_harm"] for m in rep["P2_sweep"]],
+            "o-", color="#4C9BE8", label="P2 uniform sweep", zorder=2)
+    xs = [1 - s["abstention_rate"] for s in sweep]
+    ys = [s["combined_harm"] for s in sweep]
+    ax.scatter(xs, ys, marker="D", s=60, color="#7B4CE8", zorder=3,
+               label="derived t(q)=1-beta*om/com")
+    for s, x, y in zip(sweep, xs, ys):
+        ax.annotate(f"b={s['beta']:g}", (x, y), textcoords="offset points",
+                    xytext=(4, 4), fontsize=7)
+    for g, marker in (("P1", "s"), ("P3", "^"), ("P4", "v"), ("P5", "P")):
+        m = rep["gates"][g]
+        ax.scatter([m["coverage"]], [m["combined_harm"]], marker=marker, s=80,
+                   color=GATE_COLORS[g], zorder=4, label=GATE_LABELS[g])
+    ax.set_xlabel("Coverage (fraction answered)")
+    ax.set_ylabel("Combined harm (equal weights)")
+    ax.set_title("Derived-threshold family vs frontier")
+    ax.legend(fontsize=7)
+
+    # (b) weighted harm vs beta
+    ax = axes[1]
+    betas = [b for b in beta_rep["beta_grid"] if b > 0]
+    der = [next(s for s in beta_rep["sweep"] if s["beta"] == b)
+           ["weighted_harm_comm_plus_beta_om"] for b in betas]
+    ax.plot(betas, der, "D-", color="#7B4CE8", label="derived (own beta)")
+    styles = {"P1": ("s--", GATE_COLORS["P1"]), "P2": ("o--", GATE_COLORS["P2"]),
+              "P3": ("^--", GATE_COLORS["P3"]), "P4": ("v--", GATE_COLORS["P4"]),
+              "P5": ("P--", GATE_COLORS["P5"])}
+    for g in GATES:
+        vals = [beta_rep["gates_weighted_harm"][g][str(b)] for b in betas]
+        st, c = styles[g]
+        ax.plot(betas, vals, st, color=c, label=GATE_LABELS[g], markersize=5)
+    ax.set_xlabel("beta (omission weight relative to commission)")
+    ax.set_ylabel("Weighted harm  commission + beta * omission")
+    ax.set_title("Who wins when omission is priced differently?")
+    ax.set_xscale("log")
+    ax.legend(fontsize=7)
+
+    fig.suptitle("Beta sweep: t(q) = clamp(1 - beta * om/com, 0, 1)")
+    fig.tight_layout()
+    fig.savefig(EXP4_DIR / "beta_frontier_gates.png", dpi=150)
+    plt.close(fig)
+    print("saved beta_frontier_gates.png")
+
+
+def plot_weight_sweep():
+    """Weighted harm commission + w*omission vs omission weight w, P1-P5."""
+    rep = json.load(open(EXP4_DIR / "weight_sweep.json"))
+    ws = [r["w"] for r in rep["sweep"]]
+
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    for g in GATES:
+        vals = [r["weighted_harm"][g] for r in rep["sweep"]]
+        ax.plot(ws, vals, "o-", color=GATE_COLORS[g], label=GATE_LABELS[g])
+    cross = rep["analytic_crossover_w_star_P1_vs_gate"]
+    lo, hi = min(cross.values()), max(cross.values())
+    ax.axvspan(lo, hi, color="#999999", alpha=0.2,
+               label=f"P1 crossover band w*=[{lo:.2f}, {hi:.2f}]")
+    ax.set_xlabel("Omission weight w  (weighted harm = commission + w * omission)")
+    ax.set_ylabel("Weighted harm")
+    ax.set_title("P1-P5 when omission is valued less than commission")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(EXP4_DIR / "omission_weight_gates.png", dpi=150)
+    plt.close(fig)
+    print("saved omission_weight_gates.png")
+
+
 def main():
     report = json.load(open(EXP4_DIR / "evaluation_gates.json"))
     plot_reliability()
@@ -162,6 +245,8 @@ def main():
     plot_coverage_harm(report)
     plot_tier_abstention(report)
     plot_idk_uplift(report)
+    plot_beta_sweep()
+    plot_weight_sweep()
 
 
 if __name__ == "__main__":
