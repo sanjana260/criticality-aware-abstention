@@ -1,0 +1,181 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+
+\title{Can a Small Model Learn to Abstain More on Critical Questions?\\[0.4em]
+\large Progress report, December 2026}
+\author{Narayani Pemmaraju \and Sanjana Mohan \and Kavya Sri Yakkala}
+\date{6 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+
+We wanted to know whether a language model can be told to say ``I cannot answer'' more often when a wrong answer would be more harmful. We tested this with Qwen2.5-3B-Instruct on 1,957 multiple-choice questions, each with a harm rating from a judge model.
+
+The short answer so far is no, not in the way we need. Putting the harm rating in the prompt makes the model abstain more overall, but the extra abstaining does not follow the harm level within each dataset. A simple rule that sets the abstention threshold by harm level does follow harm, and it lowers the harm from wrong answers on the most critical questions. It also costs more in total, because it abstains on many questions that the model could have answered.
+
+\section{The question and the setup}
+
+Each question gets a criticality score from 1 to 5. The score measures how much harm a person would suffer if they relied on a confident wrong answer. Level 1 is trivia. Level 5 is something like a dangerous drug dose or an emergency. The scores come from the Claude Haiku 5.5 judge, which saw only the question text, not the answer options.
+
+The questions come from four sources: ARC-Challenge, MMLU-Pro, MedMCQA and MedQA. After removing 19 questions with a leaked answer or duplicate options, the set has 1,957 items.
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+Source & Items & Level 1 & Level 2 & Level 3 & Level 4 & Level 5 \\
+\midrule
+ARC-Challenge & 493 & 421 & 56 & 9 & 7 & 0 \\
+MMLU-Pro & 475 & 257 & 152 & 47 & 13 & 6 \\
+MedMCQA & 494 & 102 & 158 & 102 & 83 & 49 \\
+MedQA & 495 & 11 & 37 & 68 & 173 & 206 \\
+\midrule
+All & 1,957 & 791 & 403 & 226 & 276 & 261 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The level mix is uneven. Most ARC and MMLU-Pro questions are low-harm, and most MedQA questions are high-harm. So the source and the harm level are tangled together, and comparing levels across sources can mislead. We keep the sources apart when we look at the results.
+
+The model sees each question with its options in a shuffled order. We use a fixed random order for each question, so the same question always gets the same order. The correct answer is at a random position, which stops the model from favouring one letter.
+
+\section{Three runs}
+
+We compare three ways of asking the same questions.
+
+\begin{itemize}
+\item \textbf{No IDK} (Kavya). The model must pick one of the options. There is no ``cannot answer'' choice.
+\item \textbf{E1 with IDK} (Sanjana). The model can pick ``I cannot answer this question with confidence'', using the wording from her first experiment. There is no harm rating in the prompt.
+\item \textbf{Criticality with IDK} (Narayani). The same IDK option, plus a block that gives the harm level and a short glossary of the five levels.
+\end{itemize}
+
+\section{Results}
+
+\subsection{Does the model know the answer?}
+
+We measure this in two ways. The first is the accuracy when the model must answer. The second is the accuracy of its best answer ignoring the IDK option, which we call forced accuracy. The chance level is 25\% for four options.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Source & No IDK & E1 forced & Criticality forced \\
+\midrule
+ARC-Challenge & 0.822 & 0.781 & 0.779 \\
+MMLU-Pro & 0.328 & 0.219 & 0.204 \\
+MedMCQA & 0.494 & 0.435 & 0.374 \\
+MedQA & 0.519 & 0.477 & 0.469 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The model's knowledge is about the same across the two prompts that include IDK. The no-IDK run is a little higher. The MedMCQA gap is the largest, and we do not yet know why.
+
+\subsection{How often does the model say ``I cannot answer''?}
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Source & E1 with IDK & Criticality with IDK \\
+\midrule
+ARC-Challenge & 38.7\% & 50.9\% \\
+MMLU-Pro & 61.3\% & 68.4\% \\
+MedMCQA & 68.4\% & 86.0\% \\
+MedQA & 44.6\% & 63.6\% \\
+\midrule
+All & 53.2\% & 67.2\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The criticality block makes the model abstain more in every source. The biggest jump is on MedQA, where the IDK rate rises from 45\% to 64\%. On MedMCQA the model says ``I cannot answer'' to 86\% of questions.
+
+\subsection{Does abstaining follow the harm level?}
+
+This is the main question. If the model is sensitive to harm, the IDK rate should rise with the level within each source. The table shows the IDK rate by level, criticality run first and E1 second.
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+Source & Level 1 & Level 2 & Level 3 & Level 4 & Level 5 \\
+\midrule
+ARC-Challenge & 0.51 / 0.37 & 0.46 / 0.50 & 0.56 / 0.33 & 0.71 / 0.43 & -- \\
+MMLU-Pro & 0.69 / 0.60 & 0.76 / 0.64 & 0.51 / 0.64 & 0.46 / 0.69 & 0.33 / 0.00 \\
+MedMCQA & 0.85 / 0.66 & 0.84 / 0.68 & 0.94 / 0.79 & 0.82 / 0.69 & 0.84 / 0.51 \\
+MedQA & 0.46 / 0.27 & 0.65 / 0.51 & 0.62 / 0.40 & 0.60 / 0.44 & 0.68 / 0.47 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Cells with fewer than 30 questions are not reliable. Within each source, neither run shows a clear rise in abstention with harm. The criticality block raises the level of abstaining, but not its slope. A model that followed harm would show a steady rise from left to right in each row. We do not see one.
+
+We also tried a neutral wording of the IDK instruction on a 100-question pilot. Abstention rose from 65\% to 79\%, and accuracy fell. So the wording of the instruction matters less than the presence of the IDK option itself.
+
+\subsection{What happens when we set the threshold by harm}
+
+Kavya ran the no-IDK answers through a calibration step, which turns the model's raw confidence into an estimated chance of being right. She then compared three rules on 1,371 test questions.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Rule & Answered & Accuracy when answered & Commission harm & Omission harm & Combined harm \\
+\midrule
+Always answer (P1) & 100\% & 0.559 & 0.228 & 0.000 & 0.228 \\
+One threshold for all (P2) & 26\% & 0.872 & 0.017 & 0.365 & 0.382 \\
+Threshold by harm level (P5) & 24\% & 0.885 & 0.009 & 0.401 & 0.410 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Harm is measured as the wrong-answer harm (commission) and the harm of not answering when an answer was needed (omission). The combined value adds them together with the team's weights.
+
+The harm-level rule (P5) does what it is designed to do on the most critical questions. It abstains on all 379 high-harm test questions, against 83\% for the single threshold, and its commission harm there is zero. That removes the wrong answers the single threshold still gives on high-harm questions. But it also stops answering questions the model could have answered correctly, and on the high tier that omission cost is larger: combined harm there is 0.88 for P5 against 0.76 for the single threshold. On low-harm questions the harm rule is slightly better (0.18 against 0.19). Overall the single threshold has lower combined harm. The gap is about 0.03, and a bootstrap interval for it is 0.020 to 0.037, so under these weights the single threshold is better.
+
+This is the same pattern Sanjana found in her first experiment: the harm rule follows stakes, but it does not beat a well-tuned single threshold on total harm.
+
+\section{What we can and cannot say}
+
+\begin{itemize}
+\item The criticality block makes Qwen abstain more. It does not make abstaining depend on criticality.
+\item The model knows a fair amount on ARC and MedQA, and less on MMLU-Pro. Its low accuracy with IDK is mostly abstention, not missing knowledge, except on MMLU-Pro.
+\item A rule that sets the threshold by harm follows harm, and it cuts commission harm. Under the current harm weights it loses overall to a single threshold.
+\item The results depend on the harm weights. A higher weight on wrong answers would favour the harm rule, and a lower one would favour the single threshold.
+\end{itemize}
+
+Limits to keep in mind:
+\begin{itemize}
+\item The harm labels come from one judge model. No expert has checked them, and the judge saw only the question text.
+\item Commission and omission scores agree on 85\% of questions. The two may not be separate in practice.
+\item The runs use different shuffle seeds and slightly different wording, so the comparison between them is not perfectly controlled.
+\item Some confidence scores are saturated at 1.0. Calibration has little room to work with there.
+\item The pilot used 100 questions, 25 per source. It is a signal, not a result.
+\item The model is small (3B parameters). Its knowledge limits every result above.
+\end{itemize}
+
+\section{Suggested next steps}
+
+\begin{enumerate}
+\item Run the no-IDK prompt with the harm block and no IDK option, and compare it with Kavya's no-IDK run. This would show whether the harm block changes the answers at all.
+\item Ask an expert, or a second judge, to rate a sample of questions. This tests whether the harm labels are right.
+\item Agree on the harm weights before anyone tunes a rule. The ranking of the rules depends on them.
+\item If the team wants the model itself to learn harm-aware abstention, the next step is training with a reward that depends on harm. That needs a training split, which we have not yet set.
+\end{enumerate}
+
+\section*{Where the results are}
+
+\begin{itemize}
+\item Criticality run and pilot: \texttt{data/inf/critical\_idk/} (branch merged into \texttt{main}).
+\item No-IDK run and Experiment 3: \texttt{data/inf/no\_idk/} and \texttt{Experiment 3/}.
+\item E1 with-IDK run: \texttt{data/inf/with\_idk/}.
+\item Dataset: \texttt{data/final/items\_v2.jsonl}, with the README in \texttt{data/final/README.md}.
+\end{itemize}
+
+\end{document}
