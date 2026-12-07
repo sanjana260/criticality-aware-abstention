@@ -21,7 +21,14 @@
   Spearman(com, p_idk) ≈ 0, two pools negative; loses to P3, CI [0.0267, 0.0515]); pilot
   reversal — the *neutral* prompt abstains MORE than the instructed one (0.79 vs 0.65), likely
   the glossary's level-1 wording licensing answers. Regression gate: P1/P2-sweep/P4 reproduce
-  the committed `evaluation_exp3.json` bit-for-bit (13/13).
+  the committed `evaluation_exp3.json` bit-for-bit (13/13). **Beta sweep added (2026-12-07,
+  user-requested, exploratory)**: t(q)=clamp(1−β·om/com, 0, 1) on no_idk conf_cal, grid
+  {0…10}+inf limit (`critab/beta_sweep.py` → `beta_sweep.json`, section 12 + figure). Confirms
+  the collapse quantitatively: om/com median 1.0, IQR [1.0,1.0] → t(q) ≈ 1−β constant, family
+  traces the P2 frontier; best derived point (β=1, combined 0.2268) vs P1 0.2284 is a TIE
+  (CI [−0.0042, +0.0012]); derived significantly below matched-P2 only at low β (0.25:
+  CI [−0.0060, −0.0009]); under β-weighted cost the rule priced for β wins at that β (expected
+  for a Bayes-derived rule), tying P1 for β≥2.
 - **items_v2 inference (with-IDK)** complete (2026-12-06): Qwen2.5-3B letter-prob extraction,
   E1 methodology verbatim, on `data/final/items_v2.jsonl` (1,957 items; Haiku judge scores
   already attached there). Artifacts in `data/inf/with_idk/` — `questions_v2.jsonl`
@@ -98,6 +105,7 @@ Five-gate stage (analysis only; reuses committed inference + split; writes into 
 python3 -m critab.calibrate_gates    # with_idk calibration + split join -> data/inf/with_idk/
 python3 -m critab.evaluate_gates     # five gates + bootstrap -> Experiment 3/evaluation_gates.json
 python3 -m critab.plots_gates        # figures
+python3 -m critab.beta_sweep         # user-requested beta sweep -> Experiment 3/beta_sweep.json
 python3 scripts/summarize_exp3.py    # merged report (regenerate, don't hand-edit)
 ```
 
