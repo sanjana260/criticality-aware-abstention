@@ -31,14 +31,28 @@ in `data/final/items_v2.jsonl`; this folder holds the model's answers and confid
 
 ## Regenerate
 
+The pipeline is unified with the no-IDK arm (PR #5); both variants share the same modules:
+
 ```
-python3 -m critab.data_prep_v2      # rebuild questions_v2.jsonl
-python3 -m critab.confidence_v2     # inference (resumable; skips done ids)
-python3 scripts/check_confidence_v2.py
+python3 -m critab.data_prep_v2 --variant with_idk     # rebuild questions_v2.jsonl
+python3 -m critab.confidence_v2 --variant with_idk    # inference (resumable; skips done ids)
+python3 scripts/check_confidence_v2.py --variant with_idk
 ```
+
+The no-IDK arm (`data/inf/no_idk/`, from PR #5) uses the same commands with
+`--variant no_idk`. The unified code reproduces both committed runs: question pools match the
+committed files on all inference-relevant fields (options order, gold, letters, idk_idx) for
+all 1,957 ids, and the prompt builders are byte-identical to the originals of both arms
+(verified 2026-12-06). Meta in `questions_v2.jsonl` is now the union schema of both arms
+(adds `shuffle_perm`, `source_split`, `variant`). Rerunning no_idk inference would write the
+full row schema (adds `chosen_is_idk`, `substantive_*`, `confidence_sub_raw`); the committed
+no_idk rows keep their original 7-field schema.
 
 ## Decision log
 
 - 2026-12-06: option order — user chose E1-style seeded shuffle (items_v2 ships options in
   source order; dataset README notes position bias, e.g. MedMCQA answers lean A).
 - 2026-12-06: calib/test split — deferred by user; not assigned in this run.
+- 2026-12-06: unified with-IDK and no-IDK pipelines into one parameterized pipeline
+  (`--variant with_idk|no_idk`) after PR #5's parallel no-IDK implementation caused add/add
+  conflicts; equivalence to both original runs verified before overwriting the question pools.
