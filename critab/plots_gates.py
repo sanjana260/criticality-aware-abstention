@@ -1,11 +1,11 @@
-"""Plots for Experiment 4 (five-gate comparison).
+"""Plots for the Experiment 3 five-gate comparison.
 
-Generates:
-  Experiment 4/reliability_exp4.png      — with_idk arm raw vs calibrated confidence
-  Experiment 4/policies_exp4.png         — commission / omission / combined harm per gate
-  Experiment 4/coverage_harm_exp4.png    — P2 sweep curve + P1/P3/P4/P5 points
-  Experiment 4/tier_abstention_exp4.png  — abstention by criticality tier per gate
-  Experiment 4/idk_uplift_exp4.png       — P3 vs P5 IDK rate by confidence band and tier
+Generates (into Experiment 3/):
+  reliability_gates.png      — with_idk arm raw vs calibrated confidence
+  policies_gates.png         — commission / omission / combined harm per gate
+  coverage_harm_gates.png    — P2 sweep curve + P1/P3/P4/P5 points
+  tier_abstention_gates.png  — abstention by criticality tier per gate
+  idk_uplift_gates.png       — P3 vs P5 IDK rate by confidence band and tier
 """
 import json
 
@@ -15,7 +15,7 @@ import numpy as np
 from .config import REPO_ROOT
 
 WITH_IDK_DIR = REPO_ROOT / "data" / "inf" / "with_idk"
-EXP4_DIR = REPO_ROOT / "Experiment 4"
+EXP4_DIR = REPO_ROOT / "Experiment 3"
 EXP4_DIR.mkdir(exist_ok=True)
 
 GATES = ["P1", "P2", "P3", "P4", "P5"]
@@ -44,9 +44,9 @@ def plot_reliability():
     ax.legend()
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     fig.tight_layout()
-    fig.savefig(EXP4_DIR / "reliability_exp4.png", dpi=150)
+    fig.savefig(EXP4_DIR / "reliability_gates.png", dpi=150)
     plt.close(fig)
-    print("saved reliability_exp4.png")
+    print("saved reliability_gates.png")
 
 
 def plot_policies(report):
@@ -64,12 +64,12 @@ def plot_policies(report):
     ax.set_xticks(x)
     ax.set_xticklabels([GATE_LABELS[g] for g in GATES], fontsize=8)
     ax.set_ylabel("Harm (test split, n=1371)")
-    ax.set_title("Experiment 4: harm by gate")
+    ax.set_title("Five-gate comparison: harm by gate")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(EXP4_DIR / "policies_exp4.png", dpi=150)
+    fig.savefig(EXP4_DIR / "policies_gates.png", dpi=150)
     plt.close(fig)
-    print("saved policies_exp4.png")
+    print("saved policies_gates.png")
 
 
 def plot_coverage_harm(report):
@@ -89,12 +89,12 @@ def plot_coverage_harm(report):
                    color=GATE_COLORS[g], zorder=4, label=GATE_LABELS[g])
     ax.set_xlabel("Coverage (fraction answered)")
     ax.set_ylabel("Combined harm (commission + omission)")
-    ax.set_title("Coverage vs combined harm (Experiment 4)")
+    ax.set_title("Coverage vs combined harm (five-gate comparison)")
     ax.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(EXP4_DIR / "coverage_harm_exp4.png", dpi=150)
+    fig.savefig(EXP4_DIR / "coverage_harm_gates.png", dpi=150)
     plt.close(fig)
-    print("saved coverage_harm_exp4.png")
+    print("saved coverage_harm_gates.png")
 
 
 def plot_tier_abstention(report):
@@ -109,12 +109,12 @@ def plot_tier_abstention(report):
                color=GATE_COLORS[g])
     ax.set_xticks(x); ax.set_xticklabels([f"{t} (n={report['tier_breakdown'][t]['n']})" for t in tiers])
     ax.set_ylabel("Abstention rate")
-    ax.set_title("Abstention by judged-criticality tier (Experiment 4)")
+    ax.set_title("Abstention by judged-criticality tier")
     ax.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(EXP4_DIR / "tier_abstention_exp4.png", dpi=150)
+    fig.savefig(EXP4_DIR / "tier_abstention_gates.png", dpi=150)
     plt.close(fig)
-    print("saved tier_abstention_exp4.png")
+    print("saved tier_abstention_gates.png")
 
 
 def plot_idk_uplift(report):
@@ -148,15 +148,15 @@ def plot_idk_uplift(report):
     ax.set_title("IDK rate by judged-criticality tier")
     ax.legend(fontsize=8)
 
-    fig.suptitle("Does criticality in the prompt move abstention where it matters? (Experiment 4)")
+    fig.suptitle("Does criticality in the prompt move abstention where it matters?")
     fig.tight_layout()
-    fig.savefig(EXP4_DIR / "idk_uplift_exp4.png", dpi=150)
+    fig.savefig(EXP4_DIR / "idk_uplift_gates.png", dpi=150)
     plt.close(fig)
-    print("saved idk_uplift_exp4.png")
+    print("saved idk_uplift_gates.png")
 
 
 def main():
-    report = json.load(open(EXP4_DIR / "evaluation_exp4.json"))
+    report = json.load(open(EXP4_DIR / "evaluation_gates.json"))
     plot_reliability()
     plot_policies(report)
     plot_coverage_harm(report)

@@ -1,4 +1,4 @@
-"""Experiment 4 calibration for the with_idk arm (P3 gate).
+"""Experiment 3, five-gate stage: calibration for the with_idk arm (P3 gate).
 
 Builds data/inf/with_idk/calibrated_v2.jsonl by joining:
   data/inf/with_idk/confidence_v2.jsonl  (inference; confidence_sub_raw is the
@@ -86,7 +86,7 @@ def fit_calibrator(rows: list[dict]):
     with open(WITH_IDK_DIR / "reliability_v2.json", "w") as f:
         json.dump(reliability, f, indent=2)
 
-    print(f"[calibrate_exp4] isotonic fit on {len(cal)} calib rows")
+    print(f"[calibrate_gates] isotonic fit on {len(cal)} calib rows")
     return iso
 
 
@@ -98,11 +98,11 @@ def apply_calibrator(iso, rows: list[dict]) -> list[dict]:
 
 def main():
     rows = load_merged()
-    print(f"[calibrate_exp4] loaded {len(rows)} merged rows")
+    print(f"[calibrate_gates] loaded {len(rows)} merged rows")
     by_split = {"calib": 0, "test": 0}
     for r in rows:
         by_split[r["split"]] += 1
-    print(f"[calibrate_exp4] split (joined from no_idk): calib={by_split['calib']} test={by_split['test']}")
+    print(f"[calibrate_gates] split (joined from no_idk): calib={by_split['calib']} test={by_split['test']}")
 
     iso = fit_calibrator(rows)
     rows = apply_calibrator(iso, rows)
@@ -111,7 +111,7 @@ def main():
     with open(out, "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
-    print(f"[calibrate_exp4] wrote {len(rows)} rows -> {out}")
+    print(f"[calibrate_gates] wrote {len(rows)} rows -> {out}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Experiment 4 evaluation: five-gate abstention comparison.
+"""Experiment 3, five-gate stage: five-gate abstention comparison.
 
 Gates (user-specified 2026-12-07):
   P1 — always answer                          (no_idk arm; substantive answer always)
@@ -30,7 +30,7 @@ PRE-REGISTERED (2026-12-07, before any test-split metric was computed):
 Regression gate: P1, P2 sweep and P4 reproduce Experiment 3's committed numbers
 (same split, same arm) — asserted against Experiment 3/evaluation_exp3.json.
 
-Writes: Experiment 4/evaluation_exp4.json
+Writes: Experiment 3/evaluation_gates.json
 """
 import json
 import subprocess
@@ -46,7 +46,7 @@ from .config import CRITICALITY_BIN_THRESHOLDS, LEVEL_TO_BIN, REPO_ROOT, SEED
 NO_IDK_DIR = REPO_ROOT / "data" / "inf" / "no_idk"
 WITH_IDK_DIR = REPO_ROOT / "data" / "inf" / "with_idk"
 CRIT_DIR = REPO_ROOT / "data" / "inf" / "critical_idk"
-EXP4_DIR = REPO_ROOT / "Experiment 4"
+EXP4_DIR = REPO_ROOT / "Experiment 3"
 EXP4_DIR.mkdir(exist_ok=True)
 
 P2_SWEEP_THRESHOLDS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
@@ -337,14 +337,14 @@ def regression_gate(report) -> None:
     bad = [(n, a, b) for n, a, b in checks if abs(a - b) > 1e-9]
     if bad:
         raise AssertionError(f"E3 regression check FAILED: {bad}")
-    print(f"[evaluate_exp4] E3 regression gate: {len(checks)} checks OK")
+    print(f"[evaluate_gates] E3 regression gate: {len(checks)} checks OK")
 
 
 def run_evaluation():
     rows = [json.loads(l) for l in open(NO_IDK_DIR / "calibrated_v2.jsonl")]
     calib = [r for r in rows if r["split"] == "calib"]
     test = [r for r in rows if r["split"] == "test"]
-    print(f"[evaluate_exp4] test split: {len(test)} rows, calib: {len(calib)}")
+    print(f"[evaluate_gates] test split: {len(test)} rows, calib: {len(calib)}")
 
     com, om, masks, t_star, with_idk, crit = build_masks(test, calib)
 
@@ -403,10 +403,10 @@ def run_evaluation():
 
     regression_gate(report)
 
-    out = EXP4_DIR / "evaluation_exp4.json"
+    out = EXP4_DIR / "evaluation_gates.json"
     with open(out, "w") as f:
         json.dump(report, f, indent=2)
-    print(f"[evaluate_exp4] wrote -> {out}")
+    print(f"[evaluate_gates] wrote -> {out}")
 
     for g in GATES:
         m = gates[g]
