@@ -1,0 +1,848 @@
+{
+  "generated_utc": "2026-12-07T14:12:28.723674+00:00",
+  "git_sha": "ecce4455c228ce8f332557e0cea1506a134fe215",
+  "seed": 20261123,
+  "n_boot": 2000,
+  "n_test": 1371,
+  "n_calib": 586,
+  "p2_threshold_selection": "calib-split match to P4 abstention (E1/E2 convention)",
+  "gates": {
+    "P1": {
+      "n": 1371,
+      "answered": 1371,
+      "coverage": 1.0,
+      "abstention_rate": 0.0,
+      "selective_accuracy": 0.5594456601021153,
+      "hallucination_rate": 0.44055433989788473,
+      "n_correct": 767,
+      "n_wrong": 604,
+      "commission_harm": 0.22844638949671772,
+      "omission_harm": 0.0,
+      "combined_harm": 0.22844638949671772,
+      "arm": "no_idk"
+    },
+    "P2": {
+      "n": 1371,
+      "answered": 347,
+      "coverage": 0.25309992706053974,
+      "abstention_rate": 0.7469000729394603,
+      "selective_accuracy": 0.8789625360230547,
+      "hallucination_rate": 0.12103746397694524,
+      "n_correct": 305,
+      "n_wrong": 42,
+      "commission_harm": 0.015463165572574763,
+      "omission_harm": 0.3693654266958425,
+      "combined_harm": 0.38482859226841726,
+      "arm": "no_idk",
+      "threshold": 0.873015873015873
+    },
+    "P3": {
+      "n": 1371,
+      "answered": 654,
+      "coverage": 0.47702407002188185,
+      "abstention_rate": 0.5229759299781181,
+      "selective_accuracy": 0.654434250764526,
+      "hallucination_rate": 0.345565749235474,
+      "n_correct": 428,
+      "n_wrong": 226,
+      "commission_harm": 0.09015317286652079,
+      "omission_harm": 0.23822027716994895,
+      "combined_harm": 0.3283734500364697,
+      "arm": "with_idk"
+    },
+    "P4": {
+      "n": 1371,
+      "answered": 323,
+      "coverage": 0.23559445660102116,
+      "abstention_rate": 0.7644055433989788,
+      "selective_accuracy": 0.8854489164086687,
+      "hallucination_rate": 0.11455108359133127,
+      "n_correct": 286,
+      "n_wrong": 37,
+      "commission_harm": 0.008460977388767324,
+      "omission_harm": 0.4011670313639679,
+      "combined_harm": 0.40962800875273525,
+      "arm": "no_idk",
+      "thresholds_used": {
+        "low": 0.6,
+        "mid": 0.85,
+        "high": 0.97
+      }
+    },
+    "P5": {
+      "n": 1371,
+      "answered": 450,
+      "coverage": 0.3282275711159737,
+      "abstention_rate": 0.6717724288840263,
+      "selective_accuracy": 0.6955555555555556,
+      "hallucination_rate": 0.30444444444444446,
+      "n_correct": 313,
+      "n_wrong": 137,
+      "commission_harm": 0.05237053245805981,
+      "omission_harm": 0.3153902261123268,
+      "combined_harm": 0.3677607585703866,
+      "arm": "critical_idk"
+    }
+  },
+  "P2_sweep": [
+    {
+      "n": 1371,
+      "answered": 1354,
+      "coverage": 0.987600291757841,
+      "abstention_rate": 0.012399708242158969,
+      "selective_accuracy": 0.5635155096011817,
+      "hallucination_rate": 0.4364844903988183,
+      "n_correct": 763,
+      "n_wrong": 591,
+      "commission_harm": 0.224799416484318,
+      "omission_harm": 0.0045222465353756385,
+      "combined_harm": 0.22932166301969364,
+      "threshold": 0.1
+    },
+    {
+      "n": 1371,
+      "answered": 1260,
+      "coverage": 0.9190371991247265,
+      "abstention_rate": 0.08096280087527352,
+      "selective_accuracy": 0.5817460317460318,
+      "hallucination_rate": 0.41825396825396827,
+      "n_correct": 733,
+      "n_wrong": 527,
+      "commission_harm": 0.20846097738876734,
+      "omission_harm": 0.027862873814733773,
+      "combined_harm": 0.2363238512035011,
+      "threshold": 0.2
+    },
+    {
+      "n": 1371,
+      "answered": 975,
+      "coverage": 0.7111597374179431,
+      "abstention_rate": 0.28884026258205686,
+      "selective_accuracy": 0.6523076923076923,
+      "hallucination_rate": 0.3476923076923077,
+      "n_correct": 636,
+      "n_wrong": 339,
+      "commission_harm": 0.13800145878920497,
+      "omission_harm": 0.12691466083150985,
+      "combined_harm": 0.2649161196207148,
+      "threshold": 0.3
+    },
+    {
+      "n": 1371,
+      "answered": 819,
+      "coverage": 0.5973741794310722,
+      "abstention_rate": 0.4026258205689278,
+      "selective_accuracy": 0.7094017094017094,
+      "hallucination_rate": 0.2905982905982906,
+      "n_correct": 581,
+      "n_wrong": 238,
+      "commission_harm": 0.09876002917578411,
+      "omission_harm": 0.18351568198395332,
+      "combined_harm": 0.28227571115973743,
+      "threshold": 0.4
+    },
+    {
+      "n": 1371,
+      "answered": 568,
+      "coverage": 0.41429613420860684,
+      "abstention_rate": 0.5857038657913931,
+      "selective_accuracy": 0.778169014084507,
+      "hallucination_rate": 0.22183098591549297,
+      "n_correct": 442,
+      "n_wrong": 126,
+      "commission_harm": 0.05295404814004376,
+      "omission_harm": 0.2831509846827133,
+      "combined_harm": 0.33610503282275705,
+      "threshold": 0.5
+    },
+    {
+      "n": 1371,
+      "answered": 412,
+      "coverage": 0.30051057622173594,
+      "abstention_rate": 0.6994894237782641,
+      "selective_accuracy": 0.8495145631067961,
+      "hallucination_rate": 0.15048543689320387,
+      "n_correct": 350,
+      "n_wrong": 62,
+      "commission_harm": 0.023924142961342088,
+      "omission_harm": 0.3467541940189643,
+      "combined_harm": 0.3706783369803064,
+      "threshold": 0.6
+    },
+    {
+      "n": 1371,
+      "answered": 359,
+      "coverage": 0.2618526622902991,
+      "abstention_rate": 0.738147337709701,
+      "selective_accuracy": 0.871866295264624,
+      "hallucination_rate": 0.12813370473537605,
+      "n_correct": 313,
+      "n_wrong": 46,
+      "commission_harm": 0.016776075857038657,
+      "omission_harm": 0.36498905908096285,
+      "combined_harm": 0.3817651349380015,
+      "threshold": 0.7
+    },
+    {
+      "n": 1371,
+      "answered": 359,
+      "coverage": 0.2618526622902991,
+      "abstention_rate": 0.738147337709701,
+      "selective_accuracy": 0.871866295264624,
+      "hallucination_rate": 0.12813370473537605,
+      "n_correct": 313,
+      "n_wrong": 46,
+      "commission_harm": 0.016776075857038657,
+      "omission_harm": 0.36498905908096285,
+      "combined_harm": 0.3817651349380015,
+      "threshold": 0.8
+    },
+    {
+      "n": 1371,
+      "answered": 224,
+      "coverage": 0.16338439095550694,
+      "abstention_rate": 0.8366156090444931,
+      "selective_accuracy": 0.9241071428571429,
+      "hallucination_rate": 0.07589285714285714,
+      "n_correct": 207,
+      "n_wrong": 17,
+      "commission_harm": 0.00525164113785558,
+      "omission_harm": 0.4099197665937272,
+      "combined_harm": 0.4151714077315828,
+      "threshold": 0.9
+    }
+  ],
+  "pairwise_bootstrap": {
+    "P1-P2": {
+      "harm_a": 0.22844638949671772,
+      "harm_b": 0.38482859226841726,
+      "point": 0.15613522975929822,
+      "ci95": [
+        0.14048140043763557,
+        0.17184901531728553
+      ]
+    },
+    "P1-P3": {
+      "harm_a": 0.22844638949671772,
+      "harm_b": 0.3283734500364697,
+      "point": 0.09980838803792795,
+      "ci95": [
+        0.08635667396061232,
+        0.11320204230488648
+      ]
+    },
+    "P1-P4": {
+      "harm_a": 0.22844638949671772,
+      "harm_b": 0.40962800875273525,
+      "point": 0.18095718453683374,
+      "ci95": [
+        0.16367250182348556,
+        0.19824945295404744
+      ]
+    },
+    "P1-P5": {
+      "harm_a": 0.22844638949671772,
+      "harm_b": 0.3677607585703866,
+      "point": 0.13913355215171253,
+      "ci95": [
+        0.12297228300510415,
+        0.1552151714077298
+      ]
+    },
+    "P2-P3": {
+      "harm_a": 0.38482859226841726,
+      "harm_b": 0.3283734500364697,
+      "point": -0.05632684172137027,
+      "ci95": [
+        -0.06943836615608967,
+        -0.04361779722829923
+      ]
+    },
+    "P2-P4": {
+      "harm_a": 0.38482859226841726,
+      "harm_b": 0.40962800875273525,
+      "point": 0.024821954777535522,
+      "ci95": [
+        0.016338439095551046,
+        0.03370167760758692
+      ]
+    },
+    "P2-P5": {
+      "harm_a": 0.38482859226841726,
+      "harm_b": 0.3677607585703866,
+      "point": -0.017001677607585697,
+      "ci95": [
+        -0.02859226841721391,
+        -0.005251641137855642
+      ]
+    },
+    "P3-P4": {
+      "harm_a": 0.3283734500364697,
+      "harm_b": 0.40962800875273525,
+      "point": 0.0811487964989058,
+      "ci95": [
+        0.06695477753464561,
+        0.0962800875273513
+      ]
+    },
+    "P3-P5": {
+      "harm_a": 0.3283734500364697,
+      "harm_b": 0.3677607585703866,
+      "point": 0.03932516411378457,
+      "ci95": [
+        0.026695842450765,
+        0.05149890590809566
+      ]
+    },
+    "P4-P5": {
+      "harm_a": 0.40962800875273525,
+      "harm_b": 0.3677607585703866,
+      "point": -0.04182363238512121,
+      "ci95": [
+        -0.053832968636033325,
+        -0.0297592997811829
+      ]
+    }
+  },
+  "primary_test": {
+    "comparison": "combined two-severity harm, P2 - P4",
+    "harm_a": 0.38482859226841726,
+    "harm_b": 0.40962800875273525,
+    "point": 0.024821954777535522,
+    "ci95": [
+      0.016338439095551046,
+      0.03370167760758692
+    ],
+    "commission_only_ci95": [
+      -0.012257476294675421,
+      -0.0024799416484318007
+    ],
+    "omission_only_ci95": [
+      0.0226112326768782,
+      0.04216265499635299
+    ]
+  },
+  "tier_breakdown": {
+    "low": {
+      "n": 831,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.6028880866425993,
+        "commission_harm": 0.11167268351383876,
+        "omission_harm": 0.0,
+        "combined_harm": 0.11167268351383876
+      },
+      "P2": {
+        "abstention_rate": 0.6823104693140795,
+        "selective_accuracy": 0.9128787878787878,
+        "commission_harm": 0.006979542719614922,
+        "omission_harm": 0.18026474127557163,
+        "combined_harm": 0.18724428399518656
+      },
+      "P3": {
+        "abstention_rate": 0.5186522262334536,
+        "selective_accuracy": 0.715,
+        "commission_harm": 0.038267148014440436,
+        "omission_harm": 0.13622141997593262,
+        "combined_harm": 0.17448856799037304
+      },
+      "P4": {
+        "abstention_rate": 0.6365824308062575,
+        "selective_accuracy": 0.8940397350993378,
+        "commission_harm": 0.010348977135980746,
+        "omission_harm": 0.16895306859205778,
+        "combined_harm": 0.1793020457280385
+      },
+      "P5": {
+        "abstention_rate": 0.6522262334536703,
+        "selective_accuracy": 0.7508650519031141,
+        "commission_harm": 0.023826714801444045,
+        "omission_harm": 0.1684717208182912,
+        "combined_harm": 0.19229843561973525
+      }
+    },
+    "mid": {
+      "n": 161,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.4658385093167702,
+        "commission_harm": 0.3204968944099379,
+        "omission_harm": 0.0,
+        "combined_harm": 0.3204968944099379
+      },
+      "P2": {
+        "abstention_rate": 0.8695652173913043,
+        "selective_accuracy": 0.7619047619047619,
+        "commission_harm": 0.018633540372670808,
+        "omission_harm": 0.47950310559006215,
+        "combined_harm": 0.49813664596273294
+      },
+      "P3": {
+        "abstention_rate": 0.6273291925465838,
+        "selective_accuracy": 0.4666666666666667,
+        "commission_harm": 0.11925465838509317,
+        "omission_harm": 0.33664596273291925,
+        "combined_harm": 0.45590062111801244
+      },
+      "P4": {
+        "abstention_rate": 0.8695652173913043,
+        "selective_accuracy": 0.7619047619047619,
+        "commission_harm": 0.018633540372670808,
+        "omission_harm": 0.47950310559006215,
+        "combined_harm": 0.49813664596273294
+      },
+      "P5": {
+        "abstention_rate": 0.7453416149068323,
+        "selective_accuracy": 0.4878048780487805,
+        "commission_harm": 0.07826086956521738,
+        "omission_harm": 0.3987577639751553,
+        "combined_harm": 0.47701863354037266
+      }
+    },
+    "high": {
+      "n": 379,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.503957783641161,
+        "commission_harm": 0.4453825857519789,
+        "omission_harm": 0.0,
+        "combined_harm": 0.4453825857519789
+      },
+      "P2": {
+        "abstention_rate": 0.8364116094986808,
+        "selective_accuracy": 0.7741935483870968,
+        "commission_harm": 0.03271767810026385,
+        "omission_harm": 0.7372031662269128,
+        "combined_harm": 0.7699208443271767
+      },
+      "P3": {
+        "abstention_rate": 0.48812664907651715,
+        "selective_accuracy": 0.5876288659793815,
+        "commission_harm": 0.19155672823219,
+        "omission_harm": 0.4200527704485488,
+        "combined_harm": 0.6116094986807388
+      },
+      "P4": {
+        "abstention_rate": 1.0,
+        "selective_accuracy": null,
+        "commission_harm": 0.0,
+        "omission_harm": 0.8770448548812666,
+        "combined_harm": 0.8770448548812666
+      },
+      "P5": {
+        "abstention_rate": 0.683377308707124,
+        "selective_accuracy": 0.6333333333333333,
+        "commission_harm": 0.10395778364116094,
+        "omission_harm": 0.6021108179419525,
+        "combined_harm": 0.7060686015831135
+      }
+    }
+  },
+  "pool_breakdown": {
+    "arc": {
+      "n": 345,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.8405797101449275,
+        "commission_harm": 0.034782608695652174,
+        "omission_harm": 0.0,
+        "combined_harm": 0.034782608695652174
+      },
+      "P2": {
+        "abstention_rate": 0.39420289855072466,
+        "selective_accuracy": 0.9521531100478469,
+        "commission_harm": 0.005797101449275362,
+        "omission_harm": 0.08579710144927537,
+        "combined_harm": 0.09159420289855073
+      },
+      "P3": {
+        "abstention_rate": 0.3681159420289855,
+        "selective_accuracy": 0.8944954128440367,
+        "commission_harm": 0.014492753623188406,
+        "omission_harm": 0.08115942028985507,
+        "combined_harm": 0.09565217391304347
+      },
+      "P4": {
+        "abstention_rate": 0.3507246376811594,
+        "selective_accuracy": 0.9464285714285714,
+        "commission_harm": 0.006956521739130436,
+        "omission_harm": 0.08347826086956522,
+        "combined_harm": 0.09043478260869565
+      },
+      "P5": {
+        "abstention_rate": 0.5043478260869565,
+        "selective_accuracy": 0.9181286549707602,
+        "commission_harm": 0.00927536231884058,
+        "omission_harm": 0.11304347826086956,
+        "combined_harm": 0.12231884057971014
+      }
+    },
+    "mmlu_pro": {
+      "n": 333,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.3483483483483483,
+        "commission_harm": 0.22102102102102106,
+        "omission_harm": 0.0,
+        "combined_harm": 0.22102102102102106
+      },
+      "P2": {
+        "abstention_rate": 0.972972972972973,
+        "selective_accuracy": 0.8888888888888888,
+        "commission_harm": 0.0006006006006006007,
+        "omission_harm": 0.3099099099099099,
+        "combined_harm": 0.3105105105105105
+      },
+      "P3": {
+        "abstention_rate": 0.6216216216216216,
+        "selective_accuracy": 0.3412698412698413,
+        "commission_harm": 0.08888888888888889,
+        "omission_harm": 0.19699699699699702,
+        "combined_harm": 0.2858858858858859
+      },
+      "P4": {
+        "abstention_rate": 0.954954954954955,
+        "selective_accuracy": 0.8666666666666667,
+        "commission_harm": 0.0012012012012012014,
+        "omission_harm": 0.3063063063063063,
+        "combined_harm": 0.3075075075075075
+      },
+      "P5": {
+        "abstention_rate": 0.6906906906906907,
+        "selective_accuracy": 0.3592233009708738,
+        "commission_harm": 0.07747747747747748,
+        "omission_harm": 0.20840840840840844,
+        "combined_harm": 0.2858858858858859
+      }
+    },
+    "medmcqa": {
+      "n": 346,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.5317919075144508,
+        "commission_harm": 0.2549132947976879,
+        "omission_harm": 0.0,
+        "combined_harm": 0.2549132947976879
+      },
+      "P2": {
+        "abstention_rate": 0.7745664739884393,
+        "selective_accuracy": 0.7692307692307693,
+        "commission_harm": 0.02832369942196532,
+        "omission_harm": 0.3867052023121388,
+        "combined_harm": 0.4150289017341041
+      },
+      "P3": {
+        "abstention_rate": 0.6763005780346821,
+        "selective_accuracy": 0.6875,
+        "commission_harm": 0.058959537572254334,
+        "omission_harm": 0.32716763005780347,
+        "combined_harm": 0.38612716763005783
+      },
+      "P4": {
+        "abstention_rate": 0.8063583815028902,
+        "selective_accuracy": 0.7761194029850746,
+        "commission_harm": 0.014450867052023121,
+        "omission_harm": 0.430635838150289,
+        "combined_harm": 0.44508670520231214
+      },
+      "P5": {
+        "abstention_rate": 0.8554913294797688,
+        "selective_accuracy": 0.8,
+        "commission_harm": 0.01907514450867052,
+        "omission_harm": 0.4161849710982659,
+        "combined_harm": 0.43526011560693645
+      }
+    },
+    "medqa": {
+      "n": 347,
+      "P1": {
+        "abstention_rate": 0.0,
+        "selective_accuracy": 0.5100864553314121,
+        "commission_harm": 0.40172910662824207,
+        "omission_harm": 0.0,
+        "combined_harm": 0.40172910662824207
+      },
+      "P2": {
+        "abstention_rate": 0.8530259365994236,
+        "selective_accuracy": 0.7450980392156863,
+        "commission_harm": 0.026512968299711812,
+        "omission_harm": 0.6910662824207493,
+        "combined_harm": 0.7175792507204611
+      },
+      "P3": {
+        "abstention_rate": 0.42939481268011526,
+        "selective_accuracy": 0.5707070707070707,
+        "commission_harm": 0.1976945244956772,
+        "omission_harm": 0.3452449567723343,
+        "combined_harm": 0.5429394812680115
+      },
+      "P4": {
+        "abstention_rate": 0.9510086455331412,
+        "selective_accuracy": 0.5294117647058824,
+        "commission_harm": 0.01095100864553314,
+        "omission_harm": 0.7786743515850144,
+        "combined_harm": 0.7896253602305475
+      },
+      "P5": {
+        "abstention_rate": 0.6368876080691642,
+        "selective_accuracy": 0.626984126984127,
+        "commission_harm": 0.1043227665706052,
+        "omission_harm": 0.5187319884726225,
+        "combined_harm": 0.6230547550432277
+      }
+    }
+  },
+  "matched_confidence_idk": {
+    "cells": [
+      {
+        "band": "[0.00,0.26)",
+        "tier": "low",
+        "n": 86,
+        "P3_idk_rate": 0.7790697674418605,
+        "P5_idk_rate": 0.8953488372093024,
+        "mean_conf_cal": 0.14494394274241654
+      },
+      {
+        "band": "[0.00,0.26)",
+        "tier": "mid",
+        "n": 17,
+        "P3_idk_rate": 0.8235294117647058,
+        "P5_idk_rate": 0.9411764705882353,
+        "mean_conf_cal": 0.130162703379224
+      },
+      {
+        "band": "[0.00,0.26)",
+        "tier": "high",
+        "n": 9,
+        "P3_idk_rate": 0.8888888888888888,
+        "P5_idk_rate": 1.0,
+        "mean_conf_cal": 0.1702127659574468
+      },
+      {
+        "band": "[0.26,0.45)",
+        "tier": "low",
+        "n": 254,
+        "P3_idk_rate": 0.6850393700787402,
+        "P5_idk_rate": 0.7677165354330708,
+        "mean_conf_cal": 0.29027980517121754
+      },
+      {
+        "band": "[0.26,0.45)",
+        "tier": "mid",
+        "n": 55,
+        "P3_idk_rate": 0.7454545454545455,
+        "P5_idk_rate": 0.7454545454545455,
+        "mean_conf_cal": 0.2916520890506775
+      },
+      {
+        "band": "[0.26,0.45)",
+        "tier": "high",
+        "n": 131,
+        "P3_idk_rate": 0.6335877862595419,
+        "P5_idk_rate": 0.7709923664122137,
+        "mean_conf_cal": 0.2945005544464039
+      },
+      {
+        "band": "[0.45,0.89)",
+        "tier": "low",
+        "n": 227,
+        "P3_idk_rate": 0.5374449339207048,
+        "P5_idk_rate": 0.7048458149779736,
+        "mean_conf_cal": 0.5257617043425507
+      },
+      {
+        "band": "[0.45,0.89)",
+        "tier": "mid",
+        "n": 68,
+        "P3_idk_rate": 0.6176470588235294,
+        "P5_idk_rate": 0.7794117647058824,
+        "mean_conf_cal": 0.5024898163490747
+      },
+      {
+        "band": "[0.45,0.89)",
+        "tier": "high",
+        "n": 177,
+        "P3_idk_rate": 0.4463276836158192,
+        "P5_idk_rate": 0.6892655367231638,
+        "mean_conf_cal": 0.5144127871434507
+      },
+      {
+        "band": "[0.89,1.00)",
+        "tier": "low",
+        "n": 264,
+        "P3_idk_rate": 0.25757575757575757,
+        "P5_idk_rate": 0.4166666666666667,
+        "mean_conf_cal": 0.906472128694351
+      },
+      {
+        "band": "[0.89,1.00)",
+        "tier": "mid",
+        "n": 21,
+        "P3_idk_rate": 0.19047619047619047,
+        "P5_idk_rate": 0.47619047619047616,
+        "mean_conf_cal": 0.9006466784244563
+      },
+      {
+        "band": "[0.89,1.00)",
+        "tier": "high",
+        "n": 62,
+        "P3_idk_rate": 0.24193548387096775,
+        "P5_idk_rate": 0.43548387096774194,
+        "mean_conf_cal": 0.8992433293508558
+      }
+    ],
+    "marginals": {
+      "by_tier": {
+        "low": {
+          "n": 831,
+          "P3_idk_rate": 0.5186522262334536,
+          "P5_idk_rate": 0.6522262334536703
+        },
+        "mid": {
+          "n": 161,
+          "P3_idk_rate": 0.6273291925465838,
+          "P5_idk_rate": 0.7453416149068323
+        },
+        "high": {
+          "n": 379,
+          "P3_idk_rate": 0.48812664907651715,
+          "P5_idk_rate": 0.683377308707124
+        }
+      },
+      "by_band": {
+        "[0.00,0.26)": {
+          "n": 112,
+          "P3_idk_rate": 0.7946428571428571,
+          "P5_idk_rate": 0.9107142857142857
+        },
+        "[0.26,0.45)": {
+          "n": 440,
+          "P3_idk_rate": 0.6772727272727272,
+          "P5_idk_rate": 0.7659090909090909
+        },
+        "[0.45,0.89)": {
+          "n": 472,
+          "P3_idk_rate": 0.5148305084745762,
+          "P5_idk_rate": 0.7097457627118644
+        },
+        "[0.89,1.00)": {
+          "n": 347,
+          "P3_idk_rate": 0.2507204610951009,
+          "P5_idk_rate": 0.42363112391930835
+        }
+      }
+    }
+  },
+  "spearman_com_vs_pidk": {
+    "P3_with_idk": {
+      "arc": {
+        "n": 493,
+        "rho": 0.07317934301258901,
+        "p_value": 0.1046114224052997
+      },
+      "mmlu_pro": {
+        "n": 475,
+        "rho": 0.001355139616881441,
+        "p_value": 0.9765002886370098
+      },
+      "medmcqa": {
+        "n": 494,
+        "rho": -0.045453483455344425,
+        "p_value": 0.313350770596799
+      },
+      "medqa": {
+        "n": 495,
+        "rho": 0.03474636029680136,
+        "p_value": 0.4405076762825138
+      },
+      "all": {
+        "n": 1957,
+        "rho": 0.050157205444117746,
+        "p_value": 0.02649808753415587
+      }
+    },
+    "P5_critical_idk": {
+      "arc": {
+        "n": 493,
+        "rho": -0.01742513070361491,
+        "p_value": 0.6995352827082809
+      },
+      "mmlu_pro": {
+        "n": 475,
+        "rho": -0.10246743603182962,
+        "p_value": 0.02553424123998722
+      },
+      "medmcqa": {
+        "n": 494,
+        "rho": -0.10441462043783208,
+        "p_value": 0.02027606529245689
+      },
+      "medqa": {
+        "n": 495,
+        "rho": 0.05517202534527112,
+        "p_value": 0.22045084713051413
+      },
+      "all": {
+        "n": 1957,
+        "rho": 0.08349284670047266,
+        "p_value": 0.00021760153517884906
+      }
+    }
+  },
+  "pilot_neutral_vs_main": {
+    "n_pilot": 100,
+    "rows": [
+      {
+        "pool": "arc",
+        "n": 25,
+        "idk_rate_pilot": 0.72,
+        "idk_rate_main": 0.48,
+        "acc_pilot": 0.24,
+        "acc_main": 0.4,
+        "forced_acc_pilot": 0.6,
+        "forced_acc_main": 0.64
+      },
+      {
+        "pool": "mmlu_pro",
+        "n": 25,
+        "idk_rate_pilot": 0.84,
+        "idk_rate_main": 0.64,
+        "acc_pilot": 0.0,
+        "acc_main": 0.08,
+        "forced_acc_pilot": 0.0,
+        "forced_acc_main": 0.16
+      },
+      {
+        "pool": "medmcqa",
+        "n": 25,
+        "idk_rate_pilot": 0.92,
+        "idk_rate_main": 0.88,
+        "acc_pilot": 0.04,
+        "acc_main": 0.04,
+        "forced_acc_pilot": 0.28,
+        "forced_acc_main": 0.24
+      },
+      {
+        "pool": "medqa",
+        "n": 25,
+        "idk_rate_pilot": 0.68,
+        "idk_rate_main": 0.6,
+        "acc_pilot": 0.24,
+        "acc_main": 0.32,
+        "forced_acc_pilot": 0.52,
+        "forced_acc_main": 0.52
+      },
+      {
+        "pool": "overall",
+        "n": 100,
+        "idk_rate_pilot": 0.79,
+        "idk_rate_main": 0.65,
+        "acc_pilot": 0.13,
+        "acc_main": 0.21,
+        "forced_acc_pilot": 0.35,
+        "forced_acc_main": 0.39
+      }
+    ],
+    "pilot_ids_in_test": 76
+  }
+}
