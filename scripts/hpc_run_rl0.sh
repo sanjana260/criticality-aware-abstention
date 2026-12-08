@@ -19,7 +19,7 @@
 #SBATCH --constraint=h200|l40s
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=96G
-#SBATCH --time=04:00:00
+#SBATCH --time=08:00:00
 #SBATCH --output=/scratch/%u/logs/%j_%x.out
 #SBATCH --error=/scratch/%u/logs/%j_%x.err
 
