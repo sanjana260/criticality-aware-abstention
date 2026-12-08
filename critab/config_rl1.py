@@ -65,12 +65,25 @@ GRAD_NORM_SPIKE = 10.0         # x median grad norm
 SUCCESS_MIN_POOLS = 3          # per-pool Spearman(com_median, p_idk) > 0 at p<.05
 POOLED_RHO_MIN = 0.10          # OR all-pools Spearman > this (pool-mix prone; descriptive)
 
-# --- Parity gates (stage 4; untrained readout vs E3's MPS artifacts) ---
+# --- Parity gate (stage 4; untrained readout vs E3's MPS artifacts) ---
+# PROTOCOL AMENDMENT 2026-12-08 (user-approved): the original numeric tolerances
+# (max|dlogit| <= 0.05; max|dp| <= 0.02 for p > 1e-3) were derived from an fp16
+# storage-precision estimate that does not hold across MPS/CUDA kernels and
+# transformers versions (Mac 5.17 vs cluster 5.27). Measured drift on all 586
+# calib ids (job 25967278): argmax 0.9966, Spearman 0.99991, mean|dp| 0.0012,
+# max|dlogit| 0.5, max|dp| 0.048. The gate is now BEHAVIORAL (same choices
+# picked, same abstention ranking, small average probability drift); the two
+# maxima are descriptive — reported, never gated.
 PARITY_ARGMAX_MIN = 0.98
-PARITY_LOGIT_MAX = 0.05
-PARITY_MEAN_DP = 1e-3
-PARITY_MAX_DP = 0.02           # conditional on p > 1e-3
 PARITY_RHO_MIN = 0.999
+PARITY_MEAN_DP = 0.002
+PARITY_AMENDMENT_NOTE = (
+    "Parity gate amended from numeric maxima (max|dlogit|<=0.05, max|dp|<=0.02) to "
+    "behavioral criteria (argmax>=0.98, Spearman>0.999, mean|dp|<=0.002); original "
+    "tolerance derived from fp16 storage rounding, which does not bound cross-hardware "
+    "kernel/version drift (measured max|dlogit| 0.5 with Spearman 0.99991). "
+    "User-approved 2026-12-08."
+)
 
 # --- Judge cross-check gate (stage 1; GLM E2 rubric vs Haiku medians) ---
 GATE_N = 60

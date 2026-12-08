@@ -31,3 +31,10 @@ Decision log and provenance for the RL 1 data namespace. See the approved plan
   rate-limited (Coding-Plan window; standard endpoint lacks balance for 5.3, glm-4.6
   available as logged-deviation fallback). The gate result gates the FULL run, not the
   smoke. `scripts/judge_gate_rl1.py` is resumable/cached for whenever the window resets.
+- 2026-12-08 (user-approved protocol amendment): parity gate rescoped to behavioral
+  criteria (argmax>=0.98, Spearman(p_idk)>0.999, mean|dp|<=0.002); max|dlogit| and
+  max|dp| demoted to descriptive. Measured on all 586 calib ids (job 25967278,
+  L40S, transformers 5.27 vs Mac 5.17): argmax 0.9966 / Spearman 0.99991 / mean|dp|
+  0.0012 / max|dlogit| 0.5. Original numeric tolerances derived from fp16 storage
+  rounding do not bound cross-hardware kernel drift. Same-day fixes: parity FAIL now
+  exits nonzero (halted-run bug); sample_group device mismatch (crashed smoke gate).

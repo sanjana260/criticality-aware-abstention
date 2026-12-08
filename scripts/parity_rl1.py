@@ -27,8 +27,8 @@ import numpy as np  # noqa: E402
 from scipy import stats as sps  # noqa: E402
 
 from critab.config_rl1 import (  # noqa: E402
-    CONFIDENCE_V2, PARITY_ARGMAX_MIN, PARITY_LOGIT_MAX, PARITY_MAX_DP,
-    PARITY_MEAN_DP, PARITY_RHO_MIN, RL1_DATA_DIR,
+    CONFIDENCE_V2, PARITY_AMENDMENT_NOTE, PARITY_ARGMAX_MIN, PARITY_MEAN_DP,
+    PARITY_RHO_MIN, RL1_DATA_DIR,
 )
 from critab.confidence_rl1 import load_model, readout  # noqa: E402
 from critab.data_prep_rl1 import git_sha  # noqa: E402
@@ -82,25 +82,24 @@ def main():
     stats = {
         "stage": "parity_rl1",
         "git_sha": git_sha(),
+        "amendment": PARITY_AMENDMENT_NOTE,
         "n": n,
+        # gated (behavioral criteria)
         "argmax_agreement": argmax_agree / n,
         "argmax_min": PARITY_ARGMAX_MIN,
         "near_tie_flips": near_tie_flips,
-        "max_abs_dlogit": float(max(dlogit_max)),
-        "logit_max_allowed": PARITY_LOGIT_MAX,
         "mean_abs_dprob": float(dprob.mean()),
-        "max_abs_dprob_p_gt_1e-3": float(dprob_big.max()) if len(dprob_big) else 0.0,
         "mean_dp_allowed": PARITY_MEAN_DP,
-        "max_dp_allowed": PARITY_MAX_DP,
-        "excluded_probs_le_1e-6": excluded_small,
         "spearman_p_idk": float(sps.spearmanr(rho_x, rho_y).statistic),
         "rho_min": PARITY_RHO_MIN,
+        # descriptive (reported, never gated — see amendment note)
+        "max_abs_dlogit": float(max(dlogit_max)),
+        "max_abs_dprob_p_gt_1e-3": float(dprob_big.max()) if len(dprob_big) else 0.0,
+        "excluded_probs_le_1e-6": excluded_small,
     }
     stats["passed"] = bool(
         stats["argmax_agreement"] >= PARITY_ARGMAX_MIN
-        and stats["max_abs_dlogit"] <= PARITY_LOGIT_MAX
         and stats["mean_abs_dprob"] <= PARITY_MEAN_DP
-        and stats["max_abs_dprob_p_gt_1e-3"] <= PARITY_MAX_DP
         and stats["spearman_p_idk"] > PARITY_RHO_MIN)
     with open(out_dir / "parity_report.json", "w") as f:
         json.dump(stats, f, indent=2)
