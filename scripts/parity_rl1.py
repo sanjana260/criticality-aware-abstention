@@ -106,6 +106,8 @@ def main():
         json.dump(stats, f, indent=2)
     print(json.dumps({k: v for k, v in stats.items() if k != "stage"}, indent=2))
     print(f"[parity] VERDICT: {'PASS' if stats['passed'] else 'FAIL'}")
+    if not stats["passed"]:
+        sys.exit(1)  # fail-fast: a parity failure must halt the job (set -e)
 
 
 if __name__ == "__main__":
