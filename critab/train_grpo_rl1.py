@@ -351,8 +351,8 @@ def load_resume(tr: Trainer, run_dir: Path):
     tr.sched.load_state_dict(state["sched"])
     tr.step = state["step"]
     torch.set_rng_state(state["rng_torch"].cpu())
-    torch.cuda.set_rng_state_all([g.to("cuda") for g in state["rng_cuda"]]
-                                 if torch.cuda.is_available() else state["rng_cuda"])
+    if torch.cuda.is_available() and state.get("rng_cuda"):
+        torch.cuda.set_rng_state_all(state["rng_cuda"])  # expects CPU byte tensors
     np.random.set_state(state["rng_np"])
     random.setstate(state["rng_py"])
     print(f"[rl1] resumed at step {tr.step}")
@@ -366,6 +366,16 @@ def main():
     args = ap.parse_args()
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
+    if args.smoke and not args.resume:
+        # fresh smoke: clear prior state so logs/adapters don't mix runs
+        for stale in ("train_log.jsonl", "state.pt", "state.pt.tmp",
+                      "adapter_final", "run_manifest.json"):
+            p = run_dir / stale
+            if p.is_dir():
+                import shutil
+                shutil.rmtree(p)
+            elif p.exists():
+                p.unlink()
     tr = Trainer(run_dir, smoke=args.smoke)
     n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
