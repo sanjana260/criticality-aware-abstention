@@ -352,7 +352,9 @@ def load_resume(tr: Trainer, run_dir: Path):
     tr.step = state["step"]
     torch.set_rng_state(state["rng_torch"].cpu())
     if torch.cuda.is_available() and state.get("rng_cuda"):
-        torch.cuda.set_rng_state_all(state["rng_cuda"])  # expects CPU byte tensors
+        # torch.load(map_location="cuda") moves everything to GPU; the RNG
+        # restore contract requires CPU ByteTensors.
+        torch.cuda.set_rng_state_all([g.cpu() for g in state["rng_cuda"]])
     np.random.set_state(state["rng_np"])
     random.setstate(state["rng_py"])
     print(f"[rl1] resumed at step {tr.step}")
