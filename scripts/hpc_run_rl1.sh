@@ -51,8 +51,19 @@ elif [ "$MODE" = "smoke" ]; then
   $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1_smoke/${RUN_ID}" --smoke || true
 
 elif [ "$MODE" = "full" ]; then
+  # overnight-safe: run the two pre-flight gates INSIDE the job before training.
+  # Each is ~minutes; a failure exits nonzero with a banner, so a morning log
+  # tells you exactly which gate tripped. Resume makes any re-submit safe.
+  echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
+  $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+  echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox) ==="
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke
+  echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
+  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1_smoke/${RUN_ID}" --smoke
+  echo "=== GATES PASSED — training arm C ==="
   $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1/${RUN_ID}" \
       --run-dir "data/exp_rl1/${RUN_ID}"
+  echo "=== readout (test + calib) ==="
   $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
 else
   echo "unknown MODE=$MODE" && exit 1

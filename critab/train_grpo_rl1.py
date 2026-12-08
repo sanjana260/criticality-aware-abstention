@@ -370,7 +370,7 @@ def main():
     n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
-    if args.resume:
+    if args.resume and (run_dir / "state.pt").exists():
         m_path = run_dir / "run_manifest.json"
         if m_path.exists():
             m = json.load(open(m_path))
@@ -379,6 +379,8 @@ def main():
             assert m.get("git_sha") == git_sha(), \
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
         load_resume(tr, run_dir)
+    elif args.resume:
+        print("[rl1] --resume given but no state.pt yet — starting fresh")
     elif (run_dir / "state.pt").exists() and not args.smoke:
         raise RuntimeError("state.pt exists; pass --resume or use a fresh run dir")
     tr.run()
