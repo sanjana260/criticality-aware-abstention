@@ -40,7 +40,10 @@ N_SAMPLES_G = 8          # actions sampled per prompt per step
 TEMPERATURE = 1.0        # sampling temperature for the action categorical
 BATCH_PROMPTS = 48       # prompts per optimizer step
 EPOCHS = 5               # ~60 steps over calib-586
-MICROBATCH_PROMPTS = 16  # forward/backward sub-batch (grad accumulation)
+MICROBATCH_PROMPTS = 8   # forward/backward sub-batch (grad accumulation) — halved
+                         # after the 44GB OOM on L40S (real prompts run long: clinical
+                         # vignettes, 11-option MMLU-Pro; no length-sorted batching)
+GRADIENT_CHECKPOINTING = True  # ~30% slower, ~10x less activation memory
 LORA_R = 16
 LORA_ALPHA = 32
 LORA_DROPOUT = 0.0
@@ -102,7 +105,8 @@ def config_hash() -> str:
         },
         "training": {
             "g": N_SAMPLES_G, "temperature": TEMPERATURE, "batch": BATCH_PROMPTS,
-            "epochs": EPOCHS, "microbatch": MICROBATCH_PROMPTS, "lora_r": LORA_R,
+            "epochs": EPOCHS, "microbatch": MICROBATCH_PROMPTS,
+            "gradient_checkpointing": GRADIENT_CHECKPOINTING, "lora_r": LORA_R,
             "lora_alpha": LORA_ALPHA, "lora_dropout": LORA_DROPOUT,
             "target_modules": sorted(LORA_TARGET_MODULES), "lr": LR,
             "warmup": WARMUP_STEPS, "adv_eps": ADV_EPS, "grad_clip": GRAD_CLIP,

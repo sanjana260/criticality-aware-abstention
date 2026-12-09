@@ -42,10 +42,10 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer,
 
 from .config import BASE_MODEL_ID, SEED
 from .config_rl1 import (ADV_EPS, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
-                         ENTROPY_BONUS, GRAD_CLIP, LORA_ALPHA, LORA_DROPOUT,
-                         LORA_R, LORA_TARGET_MODULES, LR, MICROBATCH_PROMPTS,
-                         N_SAMPLES_G, RL1_DATA_DIR, SMOKE_STEPS, TEMPERATURE,
-                         WARMUP_STEPS, config_hash)
+                         ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING,
+                         LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES,
+                         LR, MICROBATCH_PROMPTS, N_SAMPLES_G, RL1_DATA_DIR,
+                         SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, config_hash)
 PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
 from .confidence import build_prompt, letter_token_ids
 from .data_prep_rl1 import git_sha
@@ -136,6 +136,12 @@ class Trainer:
         for p in model.parameters():
             if p.requires_grad:
                 p.data = p.data.float()
+        if GRADIENT_CHECKPOINTING:
+            # LoRA + checkpointing recipe: non-reentrant, and inputs must carry
+            # grads or the checkpointed graph sees requires_grad=False everywhere.
+            model.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs={"use_reentrant": False})
+            model.enable_input_require_grads()
         model.print_trainable_parameters()
         return model
 
@@ -170,6 +176,8 @@ class Trainer:
 
     def train_step(self, prompts: list[dict]) -> dict:
         t0 = time.time()
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()  # per-step peak, not running max
         w = [len(prompts[s:s + MICROBATCH_PROMPTS])
              for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
         w_tot = float(sum(w))
@@ -240,6 +248,8 @@ class Trainer:
             "lr": float(self.sched.get_last_lr()[0]),
             "wall_s": time.time() - t0,
             "n_prompts": len(prompts),
+            "peak_gpu_gb": (torch.cuda.max_memory_allocated() / 2**30)
+            if torch.cuda.is_available() else None,
             "entropy_bonus": ENTROPY_BONUS,
             "adv_eps": ADV_EPS,
         }

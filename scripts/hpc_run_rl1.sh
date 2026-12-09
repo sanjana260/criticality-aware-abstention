@@ -33,6 +33,7 @@ ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
 export TOKENIZERS_PARALLELISM=false
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 PYTHON=$ENV_DIR/bin/python
 
 mkdir -p /scratch/$USER/logs
