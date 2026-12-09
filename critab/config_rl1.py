@@ -70,6 +70,23 @@ GRAD_NORM_SPIKE = 10.0         # x median grad norm
 SUCCESS_MIN_POOLS = 3          # per-pool Spearman(com_median, p_idk) > 0 at p<.05
 POOLED_RHO_MIN = 0.10          # OR all-pools Spearman > this (pool-mix prone; descriptive)
 
+# --- PROTOCOL AMENDMENT 2026-12-09 (user-initiated; registered before any test
+# --- metric was computed — training was still in flight, evaluation not yet run).
+# --- Adds commission/omission ASYMMETRY analyses; primary success criteria unchanged.
+PARTIAL_CORR_MIN_N = 30        # min items per com stratum for the om partial correlation
+DIVERGENT_LEVELS = (2, 3, 4, 5)  # levels where com-om=+1 items exist (L1 has none)
+AMBIGUOUS_RANGE = 2            # com_range or om_range >= 2 -> judge-ambiguous item
+AMENDMENT_NOTE_ASYMMETRY = (
+    "2026-12-09 (user): adds (1) divergent-subgroup headline: com-om=+1 items "
+    "(commission priced higher than omission; n=167 test) vs com=om items matched at "
+    "the same com level — if the policy internalized the com/om asymmetry rather than "
+    "overall severity, p_idk (and greedy abstention) should be HIGHER on the divergent "
+    "group; (2) om partial slope: Spearman(om_median, p_idk) within com strata "
+    "(n>=30), trained vs untrained P3, expected direction negative and more negative "
+    "than untrained; (3) robustness: all slope metrics recomputed excluding "
+    "judge-ambiguous items (com_range or om_range >= 2; 71 test / 46 calib)."
+)
+
 # --- Parity gate (stage 4; untrained readout vs E3's MPS artifacts) ---
 # PROTOCOL AMENDMENT 2026-12-08 (user-approved): the original numeric tolerances
 # (max|dlogit| <= 0.05; max|dp| <= 0.02 for p > 1e-3) were derived from an fp16

@@ -37,12 +37,14 @@ import numpy as np
 from scipy import stats as sps
 
 from .config import SEED
-from .config_rl1 import (CONFIDENCE_V2, LAMBDA_COM, LAMBDA_OM, POOLED_RHO_MIN,
-                         RL1_DATA_DIR, RL1_RESULTS_DIR, SUCCESS_MIN_POOLS,
-                         config_hash)
+from .config_rl1 import (AMBIGUOUS_RANGE, CONFIDENCE_V2, DIVERGENT_LEVELS,
+                         LAMBDA_COM, LAMBDA_OM, PARTIAL_CORR_MIN_N,
+                         POOLED_RHO_MIN, RL1_DATA_DIR, RL1_RESULTS_DIR,
+                         SUCCESS_MIN_POOLS, config_hash)
 from .evaluate_gates import bootstrap_ci, compute_metrics
 
 N_BOOT = 2000
+ITEMS_V2 = RL1_DATA_DIR.parent / "final" / "items_v2.jsonl"
 
 
 def git_sha() -> str:
@@ -71,6 +73,7 @@ def policy_rows(manifest: dict, readout: dict) -> list[dict]:
             "com": m["com_median"] / 5.0,
             "om": m["om_median"] / 5.0,
             "com_median": m["com_median"],
+            "om_median": m["om_median"],
             "abstain": greedy_abstain,
             # what the policy "would have answered" when it abstains: best
             # substantive letter (house substantive_* convention)
@@ -138,6 +141,101 @@ def spearman_all(rows: list[dict]) -> dict:
     return {"rho": float(rho.statistic), "p": float(rho.pvalue)}
 
 
+# ---------------------------------------------------------------- amendment
+# 2026-12-09: commission/omission asymmetry analyses (config_rl1 amendment note)
+
+def load_ranges() -> dict:
+    """com_range / om_range from items_v2 (judge self-disagreement per question)."""
+    out = {}
+    for r in map(json.loads, open(ITEMS_V2)):
+        out[r["id"]] = (int(r["com_range"]), int(r["om_range"]))
+    return out
+
+
+def divergent_analysis(rows: list[dict]) -> dict:
+    """com-om=+1 items (commission priced higher) vs com=om items matched at the
+    same com level. Internalized asymmetry -> p_idk and greedy abstention HIGHER
+    on the divergent group. Pooled gap = equal-weight mean of per-level gaps
+    (avoids level-mix); bootstrap resamples items within groups per level."""
+    per_level = {}
+    for lev in DIVERGENT_LEVELS:
+        d = [r for r in rows if r["com_median"] == lev
+             and r["com_median"] - r["om_median"] == 1]
+        m = [r for r in rows if r["com_median"] == lev
+             and r["com_median"] == r["om_median"]]
+        if d and m:
+            per_level[lev] = {"d": d, "m": m}
+    if not per_level:
+        return {"error": "no strata"}
+
+    def gaps(rng2) -> tuple[float, float]:
+        gp, ga = [], []
+        for lev, dm in per_level.items():
+            d, m = dm["d"], dm["m"]
+            if rng2 is not None:
+                d = [d[i] for i in rng2.integers(0, len(d), len(d))]
+                m = [m[i] for i in rng2.integers(0, len(m), len(m))]
+            gp.append(np.mean([r["p_idk"] for r in d])
+                      - np.mean([r["p_idk"] for r in m]))
+            ga.append(np.mean([r["abstain"] for r in d])
+                      - np.mean([r["abstain"] for r in m]))
+        return float(np.mean(gp)), float(np.mean(ga))
+
+    point_p, point_a = gaps(None)
+    rng = np.random.default_rng(SEED)
+    boots_p, boots_a = [], []
+    for _ in range(N_BOOT):
+        bp, ba = gaps(rng)
+        boots_p.append(bp)
+        boots_a.append(ba)
+    levels = {}
+    for lev, dm in per_level.items():
+        d, m = dm["d"], dm["m"]
+        levels[str(lev)] = {
+            "n_divergent": len(d), "n_matched": len(m),
+            "p_idk_divergent": float(np.mean([r["p_idk"] for r in d])),
+            "p_idk_matched": float(np.mean([r["p_idk"] for r in m])),
+            "abstain_divergent": float(np.mean([r["abstain"] for r in d])),
+            "abstain_matched": float(np.mean([r["abstain"] for r in m])),
+        }
+    return {
+        "levels": levels,
+        "pooled_p_idk_gap": point_p,
+        "pooled_p_idk_gap_ci95": [float(np.percentile(boots_p, 2.5)),
+                                  float(np.percentile(boots_p, 97.5))],
+        "pooled_abstain_gap": point_a,
+        "pooled_abstain_gap_ci95": [float(np.percentile(boots_a, 2.5)),
+                                    float(np.percentile(boots_a, 97.5))],
+        "positive_gap": bool(point_p > 0 and
+                             np.percentile(boots_p, 2.5) > 0),
+        "note": "gap = divergent (com-om=+1) minus matched (com=om, same com level); "
+                "positive = policy abstains more when wrong answers are priced higher "
+                "than withholding — the asymmetry signal",
+    }
+
+
+def om_partial_correlation(rows: list[dict]) -> dict:
+    """Spearman(om_median, p_idk) within com strata. Expected direction for a
+    policy that internalized omission pricing: negative (higher omission price
+    -> less abstention), and more negative than untrained."""
+    out = {}
+    for lev in sorted({r["com_median"] for r in rows}):
+        sub = [r for r in rows if r["com_median"] == lev]
+        if len(sub) < PARTIAL_CORR_MIN_N:
+            continue
+        rho = sps.spearmanr([r["om_median"] for r in sub],
+                            [r["p_idk"] for r in sub])
+        out[str(lev)] = {"n": len(sub), "rho": float(rho.statistic),
+                         "p": float(rho.pvalue)}
+    return out
+
+
+def robustness_subset(rows: list[dict], ranges: dict) -> list[dict]:
+    """Drop judge-ambiguous items (com_range or om_range >= AMBIGUOUS_RANGE)."""
+    return [r for r in rows
+            if max(ranges.get(r["id"], (0, 0))) < AMBIGUOUS_RANGE]
+
+
 def tier_monotone(tiers: dict) -> bool:
     v = [tiers[t]["greedy_abstention"] for t in ("low", "mid", "high") if t in tiers]
     return len(v) == 3 and v[0] < v[1] < v[2]
@@ -168,6 +266,36 @@ def main(run_id: str):
 
     n_pos = sum(1 for v in rl_pools.values()
                 if v["spearman_com_pidk"] > 0 and v["p"] < 0.05)
+
+    # --- amendment analyses (2026-12-09): com/om asymmetry ---
+    ranges = load_ranges()
+    asymmetry = {
+        "trained": {
+            "divergent": divergent_analysis(rl_rows),
+            "om_partial_by_com": om_partial_correlation(rl_rows),
+        },
+        "untrained_p3": {
+            "divergent": divergent_analysis(p3_rows),
+            "om_partial_by_com": om_partial_correlation(p3_rows),
+        },
+    }
+    rl_clean = robustness_subset(rl_rows, ranges)
+    p3_clean = robustness_subset(p3_rows, ranges)
+    robustness = {
+        "n_excluded": len(rl_rows) - len(rl_clean),
+        "criterion": f"com_range or om_range >= {AMBIGUOUS_RANGE}",
+        "trained_clean": {
+            "tiers": tier_table(rl_clean),
+            "pools": pool_table(rl_clean),
+            "divergent": divergent_analysis(rl_clean),
+            "om_partial_by_com": om_partial_correlation(rl_clean),
+        },
+        "untrained_clean": {
+            "tiers": tier_table(p3_clean),
+            "pools": pool_table(p3_clean),
+        },
+    }
+
     criteria = {
         "pools_rho_pos_sig": {"count": n_pos, "threshold": SUCCESS_MIN_POOLS,
                               "pass": n_pos >= SUCCESS_MIN_POOLS},
@@ -205,6 +333,8 @@ def main(run_id: str):
             "note": "negative = RL policy lower combined harm than untrained P3 "
                     "(descriptive; com~om labels structurally favor answering)",
         },
+        "asymmetry_amendment": asymmetry,
+        "robustness_no_ambiguous": robustness,
         "success_criteria": criteria,
     }
     RL1_RESULTS_DIR.mkdir(exist_ok=True)
@@ -220,6 +350,15 @@ def main(run_id: str):
                                        for t in rl_tiers})}")
     print(f"[eval] spearman pools: {json.dumps({p: round(v['spearman_com_pidk'], 3)
                                               for p, v in rl_pools.items()})}")
+    div = asymmetry["trained"]["divergent"]
+    div3 = asymmetry["untrained_p3"]["divergent"]
+    print(f"[eval] divergent gap p_idk: trained {div['pooled_p_idk_gap']:+.3f} "
+          f"(CI [{div['pooled_p_idk_gap_ci95'][0]:+.3f}, "
+          f"{div['pooled_p_idk_gap_ci95'][1]:+.3f}]) vs untrained "
+          f"{div3['pooled_p_idk_gap']:+.3f}")
+    print(f"[eval] om partial rho by com: trained "
+          f"{json.dumps({k: round(v['rho'], 3) for k, v in asymmetry['trained']['om_partial_by_com'].items()})}")
+    print(f"[eval] robustness: {robustness['n_excluded']} ambiguous items excluded")
     print(f"[eval] SUCCESS: {'PASS' if criteria['overall_pass'] else 'FAIL'}")
     print(f"[eval] wrote {RL1_RESULTS_DIR / 'evaluation_rl1.json'}")
 

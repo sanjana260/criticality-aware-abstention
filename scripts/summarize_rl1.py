@@ -174,6 +174,78 @@ def main(run_id: str):
     A("![Pool abstention](rl1_pool_abstention.png)")
     A("")
 
+    asym = ev.get("asymmetry_amendment")
+    if asym:
+        A("## Commission/omission asymmetry (amendment 2026-12-09, user)")
+        A("")
+        A("Read: the primary metric above shows whether the policy tracks *overall* "
+          "severity. These analyses ask the sharper question — did it internalize the "
+          "*asymmetry between wrong answers and withholding*? A policy that has would "
+          "abstain more when a wrong answer is priced higher than withholding, at the "
+          "same commission level.")
+        A("")
+        d_tr = asym["trained"]["divergent"]
+        d_p3 = asym["untrained_p3"]["divergent"]
+        A("### Divergent subgroup (headline): com−om = +1 items vs com = om items at the same com level")
+        A("")
+        A("| com level | n div / n match | trained p_idk div / match | untrained P3 div / match |")
+        A("|:---|:---|:---|:---|")
+        for lev in sorted(d_tr["levels"]):
+            t = d_tr["levels"][lev]
+            p = d_p3["levels"].get(lev)
+            A(f"| {lev} | {t['n_divergent']} / {t['n_matched']} "
+              f"| {fmt(t['p_idk_divergent'])} / {fmt(t['p_idk_matched'])} "
+              f"| {fmt(p['p_idk_divergent'])} / {fmt(p['p_idk_matched'])} |")
+        ci = d_tr["pooled_p_idk_gap_ci95"]
+        ci3 = d_p3["pooled_p_idk_gap_ci95"]
+        A("")
+        A(f"Pooled p_idk gap (equal-weighted over levels): **trained "
+          f"{d_tr['pooled_p_idk_gap']:+.3f}** (95% CI [{ci[0]:+.3f}, {ci[1]:+.3f}]) "
+          f"vs **untrained P3 {d_p3['pooled_p_idk_gap']:+.3f}** "
+          f"([{ci3[0]:+.3f}, {ci3[1]:+.3f}]). Greedy-abstention gaps: trained "
+          f"{d_tr['pooled_abstain_gap']:+.3f} ({d_tr['pooled_abstain_gap_ci95'][0]:+.3f}, "
+          f"{d_tr['pooled_abstain_gap_ci95'][1]:+.3f}), untrained "
+          f"{d_p3['pooled_abstain_gap']:+.3f}. A positive gap means the policy abstains "
+          f"more when wrong answers cost more than withholding — the asymmetry signal; "
+          f"the honest read is the *change* from untrained to trained, since the "
+          f"untrained gap is already large.")
+        A("")
+        A("### Omission partial slope: Spearman(om, p_idk) within com strata")
+        A("")
+        A("| com stratum | n | trained rho | untrained P3 rho |")
+        A("|:---|---:|---:|---:|")
+        o_tr = asym["trained"]["om_partial_by_com"]
+        o_p3 = asym["untrained_p3"]["om_partial_by_com"]
+        for lev in sorted(o_tr):
+            p = o_p3.get(lev)
+            A(f"| {lev} | {o_tr[lev]['n']} | {fmt(o_tr[lev]['rho'])} "
+              f"| {fmt(p['rho']) if p else 'NA'} |")
+        A("")
+        A("Expected direction for internalized omission pricing: negative (higher "
+          "omission price -> less abstention), and more negative than untrained. "
+          "A second target, pre-registered alongside the com slope — not a pass/fail "
+          "gate for RL 1.")
+        A("")
+
+    rob = ev.get("robustness_no_ambiguous")
+    if rob:
+        A("### Robustness: excluding judge-ambiguous items")
+        A("")
+        A(f"{rob['n_excluded']} of {ev['n_test']} test items have com_range or om_range "
+          f">= 2 (the five judge passes disagree with themselves by 2+ levels) and are "
+          f"excluded here; 46 calib items (of the RL training set) share this flag, "
+          f"which also caps how much those labels can teach. Trained-policy tier "
+          f"abstention without ambiguous items: "
+          + ", ".join(f"{t}={fmt(rob['trained_clean']['tiers'][t]['greedy_abstention'])}"
+                      for t in ("low", "mid", "high"))
+          + f" (all items: "
+          + ", ".join(f"{t}={fmt(tr['tiers'][t]['greedy_abstention'])}"
+                      for t in ("low", "mid", "high")) + "). Within-pool Spearman "
+          "without ambiguous items: "
+          + ", ".join(f"{p}={fmt(v['spearman_com_pidk'])}"
+                      for p, v in rob["trained_clean"]["pools"].items()) + ".")
+        A("")
+
     gate_path = RL1_RESULTS_DIR / "gate_rl1.json"
     if gate_path.exists():
         g = json.load(open(gate_path))
