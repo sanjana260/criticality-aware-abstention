@@ -142,6 +142,15 @@ class Trainer:
             model.gradient_checkpointing_enable(
                 gradient_checkpointing_kwargs={"use_reentrant": False})
             model.enable_input_require_grads()
+        # from_pretrained loads in eval mode; training-mode forward is required
+        # for checkpointing to engage and for use_cache to auto-disable (eval
+        # mode keeps the KV cache alive through the autograd graph -> OOM).
+        model.config.use_cache = False
+        model.train()
+        assert model.is_gradient_checkpointing or not GRADIENT_CHECKPOINTING, \
+            "gradient checkpointing did not engage"
+        print(f"[rl1] checkpointing={model.is_gradient_checkpointing} "
+              f"use_cache={model.config.use_cache} mode={'train' if model.training else 'EVAL'}")
         model.print_trainable_parameters()
         return model
 
@@ -178,6 +187,8 @@ class Trainer:
         t0 = time.time()
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()  # per-step peak, not running max
+        # length-sort within the step: uniform microbatches, minimal padding
+        prompts = sorted(prompts, key=lambda r: len(self._prompt(r)))
         w = [len(prompts[s:s + MICROBATCH_PROMPTS])
              for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
         w_tot = float(sum(w))
@@ -232,6 +243,8 @@ class Trainer:
             [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
         self.optim.step()
         self.optim.zero_grad(set_to_none=True)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()  # release cached blocks between steps
         self.step += 1
         tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)
                  for t, k in (("low", "lo"), ("mid", "mi"), ("high", "hi"))}
@@ -320,7 +333,9 @@ class Trainer:
                   f"rew {rec['mean_reward']:.3f} "
                   f"abst {rec['abstain_frac_sampled']:.3f} "
                   f"dead {rec['dead_frac']:.2f} ent {rec['entropy']:.2f} "
-                  f"gn {rec['grad_norm']:.2f} ({rec['wall_s']:.1f}s)")
+                  f"gn {rec['grad_norm']:.2f} "
+                  f"peak {rec['peak_gpu_gb'] or 0:.1f}G "
+                  f"({rec['wall_s']:.1f}s)")
         self.model.save_pretrained(self.run_dir / "adapter_final")
         self.save_state()
         self.write_manifest(n_steps, finished=True)

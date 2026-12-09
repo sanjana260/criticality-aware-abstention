@@ -40,9 +40,11 @@ N_SAMPLES_G = 8          # actions sampled per prompt per step
 TEMPERATURE = 1.0        # sampling temperature for the action categorical
 BATCH_PROMPTS = 48       # prompts per optimizer step
 EPOCHS = 5               # ~60 steps over calib-586
-MICROBATCH_PROMPTS = 8   # forward/backward sub-batch (grad accumulation) — halved
-                         # after the 44GB OOM on L40S (real prompts run long: clinical
-                         # vignettes, 11-option MMLU-Pro; no length-sorted batching)
+MICROBATCH_PROMPTS = 4   # forward/backward sub-batch (grad accumulation). OOM
+                         # history: 16 -> 8 both OOM'd on L40S 44GB; with model.train()
+                         # + use_cache=False + checkpointing engaged, 4 leaves a wide
+                         # margin (the 8-prompt failures ran in eval mode with KV
+                         # caches retained through the autograd graph)
 GRADIENT_CHECKPOINTING = True  # ~30% slower, ~10x less activation memory
 LORA_R = 16
 LORA_ALPHA = 32
