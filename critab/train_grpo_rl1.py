@@ -91,7 +91,7 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
     ]
     advs = group_advantages(rewards)
     picks = logp[idx]                                            # [G]
-    a_t = torch.tensor(advs, dtype=picks.dtype)
+    a_t = torch.tensor(advs, dtype=picks.dtype, device=picks.device)
     loss = -(a_t * picks).mean()
     return loss, {
         "idx": idx,
