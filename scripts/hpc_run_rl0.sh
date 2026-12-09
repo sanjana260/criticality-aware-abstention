@@ -41,7 +41,7 @@ $PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda'
 
 if [ "$MODE" = "smoke" ]; then
   $PYTHON -m critab.train_grpo_rl0 --run-dir "data/exp_rl0_smoke/${RUN_ID}" --smoke
-  $PYTHON -m critab.train_grpo_rl0 --resume "data/exp_rl0_smoke/${RUN_ID}" --smoke || true
+  $PYTHON -m critab.train_grpo_rl0 --run-dir "data/exp_rl0_smoke/${RUN_ID}" --resume --smoke || true
 
 elif [ "$MODE" = "full" ]; then
   # Parity gate reuses arm C's script — same base model, same untrained weights.
@@ -50,7 +50,7 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox) ==="
   $PYTHON -m critab.train_grpo_rl0 --run-dir "data/exp_rl0_smoke/${RUN_ID}" --smoke
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
-  $PYTHON -m critab.train_grpo_rl0 --resume "data/exp_rl0_smoke/${RUN_ID}" --smoke
+  $PYTHON -m critab.train_grpo_rl0 --run-dir "data/exp_rl0_smoke/${RUN_ID}" --resume --smoke
   echo "=== GATES PASSED — training TruthRL control ==="
   $PYTHON -m critab.train_grpo_rl0 --resume "data/exp_rl0/${RUN_ID}" \
       --run-dir "data/exp_rl0/${RUN_ID}"

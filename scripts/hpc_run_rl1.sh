@@ -48,7 +48,7 @@ if [ "$MODE" = "parity" ]; then
 elif [ "$MODE" = "smoke" ]; then
   # sandbox namespace; smoke jobs must never run concurrently
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke
-  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1_smoke/${RUN_ID}" --smoke || true
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --resume --smoke || true
 
 elif [ "$MODE" = "full" ]; then
   # overnight-safe: run the two pre-flight gates INSIDE the job before training.
@@ -59,7 +59,7 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox) ==="
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
-  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1_smoke/${RUN_ID}" --smoke
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --resume --smoke
   echo "=== GATES PASSED — training arm C ==="
   $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1/${RUN_ID}" \
       --run-dir "data/exp_rl1/${RUN_ID}"
