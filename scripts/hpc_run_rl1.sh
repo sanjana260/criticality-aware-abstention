@@ -61,8 +61,7 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --resume --smoke
   echo "=== GATES PASSED — training arm C ==="
-  $PYTHON -m critab.train_grpo_rl1 --resume "data/exp_rl1/${RUN_ID}" \
-      --run-dir "data/exp_rl1/${RUN_ID}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume
   echo "=== readout (test + calib) ==="
   $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
 else
