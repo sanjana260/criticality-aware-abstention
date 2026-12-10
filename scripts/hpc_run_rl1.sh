@@ -34,9 +34,15 @@ PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
 export TOKENIZERS_PARALLELISM=false
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# EVERYTHING writable goes to scratch — home has a tight quota and torch/triton
+# defaults write to $HOME (.triton kernel cache, inductor, XDG caches).
+export TRITON_CACHE_DIR=/scratch/$USER/.cache/triton
+export XDG_CACHE_HOME=/scratch/$USER/.cache
+export TORCHINDUCTOR_CACHE_DIR=/scratch/$USER/.cache/inductor
+export TORCH_HOME=/scratch/$USER/.cache/torch
 PYTHON=$ENV_DIR/bin/python
 
-mkdir -p /scratch/$USER/logs
+mkdir -p /scratch/$USER/logs "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
 cd "$PROJECT"
 
 echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID node=$(hostname) ==="

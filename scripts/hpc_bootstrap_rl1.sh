@@ -16,6 +16,12 @@ set -euo pipefail
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=${RL1_PROJECT:-/scratch/$USER/criticality-aware-abstention}
 export HF_HOME=/scratch/$USER/.cache/huggingface
+# keep all caches off the quota-limited home filesystem
+export TRITON_CACHE_DIR=/scratch/$USER/.cache/triton
+export XDG_CACHE_HOME=/scratch/$USER/.cache
+export TORCHINDUCTOR_CACHE_DIR=/scratch/$USER/.cache/inductor
+export TORCH_HOME=/scratch/$USER/.cache/torch
+mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
 
 echo "=== rl1 bootstrap on $(hostname) ==="
 if hostname | grep -q "torch-login"; then
