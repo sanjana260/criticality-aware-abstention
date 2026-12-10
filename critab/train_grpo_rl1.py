@@ -351,7 +351,7 @@ def load_resume(tr: Trainer, run_dir: Path):
     tr.sched.load_state_dict(state["sched"])
     tr.step = state["step"]
     torch.set_rng_state(state["rng_torch"].cpu())
-    torch.cuda.set_rng_state_all([g.to("cuda") for g in state["rng_cuda"]]
+    torch.cuda.set_rng_state_all([g.byte().to("cuda") for g in state["rng_cuda"]]
                                  if torch.cuda.is_available() else state["rng_cuda"])
     np.random.set_state(state["rng_np"])
     random.setstate(state["rng_py"])
