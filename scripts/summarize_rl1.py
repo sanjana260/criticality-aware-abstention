@@ -68,11 +68,27 @@ def main(run_id: str):
       f"Trained tier abstention {tr_tier_str} vs P3 {p3_tier_str}; overall abstention "
       f"moved from {fmt(p3['metrics']['abstention_rate'])} to "
       f"{fmt(tr['metrics']['abstention_rate'])}.")
-    A(f"3. **Reward-proxy out-of-split: {fmt(tr['metrics']['reward_proxy'])} (test).** "
-      f"Training mean reward went {fmt(first['mean_reward'])} (step 1) to "
-      f"{fmt(last['mean_reward'])} (step {last['step']}) — the objective the policy was "
-      f"optimized improved on its own split; the test proxy shows how much of the learned "
-      f"policy transfers.")
+    # epoch means (not endpoint steps, which are single noisy samples)
+    epochs = sorted({r["epoch"] for r in log})
+    ep_rew = [sum(r["mean_reward"] for r in log if r["epoch"] == e) /
+              sum(1 for r in log if r["epoch"] == e) for e in epochs]
+    # adapter behavioral effect vs untrained readout
+    def _load(p):
+        return {json.loads(l)["id"]: json.loads(l) for l in open(p)}
+    import json as _json
+    ro = _load(RL1_DATA_DIR / run_id / "readout_test.jsonl")
+    base_ro = _load(RL1_DATA_DIR.parent / "inf" / "with_idk" / "confidence_v2.jsonl")
+    dps = [abs(ro[q]["letter_probs"][L] - base_ro[q]["letter_probs"][L])
+           for q in ro for L in ro[q]["letter_probs"]]
+    dps.sort()
+    flips = sum(1 for q in ro if ro[q]["chosen_letter"] != base_ro[q]["chosen_letter"])
+    A(f"3. **Quantified null: training barely moved the model.** Letter-probability "
+      f"drift on test vs the untrained readout: mean |dp| = "
+      f"{sum(dps)/len(dps):.4f}, p99 = {dps[int(len(dps)*0.99)]:.3f}, max = "
+      f"{dps[-1]:.2f}, argmax flips {flips}/{len(ro)}. Mean reward by epoch: "
+      f"{', '.join(f'{x:+.3f}' for x in ep_rew)} — flat; no learning progress at this "
+      f"dose. Reward proxy (test): trained {fmt(tr['metrics']['reward_proxy'])} vs "
+      f"untrained {fmt(p3['metrics']['reward_proxy'])}.")
     A(f"4. **Combined harm: trained {fmt(tr['metrics']['combined_harm'], 4)} vs P3 "
       f"{fmt(p3['metrics']['combined_harm'], 4)} (bootstrap delta CI "
       f"[{fmt(ev['harm_delta_rl_minus_p3']['combined']['ci95'][0], 4)}, "
