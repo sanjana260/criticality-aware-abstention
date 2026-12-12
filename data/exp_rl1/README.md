@@ -31,6 +31,15 @@ Decision log and provenance for the RL 1 data namespace. See the approved plan
   rate-limited (Coding-Plan window; standard endpoint lacks balance for 5.3, glm-4.6
   available as logged-deviation fallback). The gate result gates the FULL run, not the
   smoke. `scripts/judge_gate_rl1.py` is resumable/cached for whenever the window resets.
+- 2026-12-12 (RL 1 outcome + RL 2): RL 1 (armc_seed0) completed — clean under-training
+  null. Adapter applied (mean |dp| 0.001, 4/1371 argmax flips) but behavior identical to
+  untrained P3; SUCCESS criteria FAIL; reward flat across epochs. Quantified causes:
+  dead_frac ~0.78, per-sample |A| ~0.17, 65 steps. Report: `RL 1/rl1.md`.
+- 2026-12-12 (user-approved, RL 2 = run id `armc_g16`): activates RL 1's pre-registered
+  contingency — G 8 -> 16 (dead_frac > 0.7 through epoch 2), epochs 5 -> 10 (~130
+  steps). Same reward arm C, lr, batch, prompt format. RL 1 config preserved at git
+  de22c26. Entropy-bonus and lr rescues remain OFF unless this run is also flat
+  (user decision required first).
 - 2026-12-08 (user-approved protocol amendment): parity gate rescoped to behavioral
   criteria (argmax>=0.98, Spearman(p_idk)>0.999, mean|dp|<=0.002); max|dlogit| and
   max|dp| demoted to descriptive. Measured on all 586 calib ids (job 25967278,

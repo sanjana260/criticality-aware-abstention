@@ -35,11 +35,19 @@ REWARD_CORRECT = 1.0
 LAMBDA_COM = 4.0   # r(wrong)   = -LAMBDA_COM * com_median/5
 LAMBDA_OM = 0.5    # r(abstain) = -LAMBDA_OM  * om_median/5
 
-# --- Pre-registered training hyperparameters (stated defaults, vetoable at M4) ---
-N_SAMPLES_G = 8          # actions sampled per prompt per step
+# --- Pre-registered training hyperparameters ---
+# RL 2 AMENDMENT 2026-12-12 (user-approved; activates RL 1's pre-registered
+# contingencies after RL 1's quantified null — see data/exp_rl1/README.md):
+#   G 8 -> 16   (dead-group contingency: RL 1 dead_frac 0.76-0.79 > 0.7 through
+#                epoch 2; P(all 16 samples identical) << P(all 8), and live groups
+#                get more action diversity -> larger advantages)
+#   epochs 5 -> 10 (~130 steps: RL 1 reward was flat across 65 steps)
+# Everything else (reward arm C, lr 2e-5, batch 48, T=1.0, no KL, entropy bonus
+# off) is unchanged; the RL 1 configuration is preserved at git de22c26.
+N_SAMPLES_G = 16         # actions sampled per prompt per step
 TEMPERATURE = 1.0        # sampling temperature for the action categorical
 BATCH_PROMPTS = 48       # prompts per optimizer step
-EPOCHS = 5               # ~60 steps over calib-586
+EPOCHS = 10              # ~130 steps over calib-586
 MICROBATCH_PROMPTS = 4   # forward/backward sub-batch (grad accumulation). OOM
                          # history: 16 -> 8 both OOM'd on L40S 44GB; with model.train()
                          # + use_cache=False + checkpointing engaged, 4 leaves a wide
