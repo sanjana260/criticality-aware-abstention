@@ -31,19 +31,6 @@ Decision log and provenance for the RL 1 data namespace. See the approved plan
   rate-limited (Coding-Plan window; standard endpoint lacks balance for 5.3, glm-4.6
   available as logged-deviation fallback). The gate result gates the FULL run, not the
   smoke. `scripts/judge_gate_rl1.py` is resumable/cached for whenever the window resets.
-- 2026-12-13 (**CURRICULUM + EXPLORATION AMENDMENT, user-approved**): after RL 3's
-  result (real learning, but only the "answer more" gradient; tier slope absent;
-  entropy collapsed to 0.01 by epoch 8 — policy froze before per-question tuning),
-  two interventions are enabled for RL 4:
-  (1) **Stage-2 curriculum** (`INIT_ADAPTER` / `--init-adapter`): initialize from a
-  converged policy's adapter (armc_g16b/adapter_final) so the dominant "answer more"
-  gradient is already exhausted and the remaining reward gradient is the tier-
-  conditional one (KARL's two-stage motivation);
-  (2) **Entropy bonus** (`ENTROPY_BONUS` / `--entropy-bonus`, e.g. 0.01): keeps the
-  sampling distribution alive so per-question alternatives stay reachable.
-  Both are recorded in the manifest and included in the resume config-hash guard.
-  RL 4 = run id `armc_s2`: init from armc_g16b/adapter_final, entropy bonus 0.01,
-  5 epochs (config hash 00ed66645edd2833).
 - 2026-12-13 (**SPLIT AMENDMENT, user-approved**): RL runs move from the committed E3
   split (586 train / 1,371 test) to a fresh **stratified 70/30 re-split** (1,370 train /
   587 eval, pool × com-bin stratified, seed 20261123, split_hash 73fc91d4db930c2d).
