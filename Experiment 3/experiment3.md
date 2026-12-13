@@ -136,6 +136,24 @@ Read: does the gate abstain more where commission is severe? P4 does by construc
 | mid    | 161 | 0.3205 | 0.4981 | 0.4559 | 0.4981 | 0.477  |
 | high   | 379 | 0.4454 | 0.7699 | 0.6116 | 0.877  | 0.7061 |
 
+**Selective accuracy (among ANSWERED questions only; abstentions excluded, NA = gate answered nothing in the tier)**
+
+| tier   |   n |    P1 |    P2 |    P3 | P4    |    P5 |
+|:-------|----:|------:|------:|------:|:------|------:|
+| low    | 831 | 0.603 | 0.913 | 0.715 | 0.894 | 0.751 |
+| mid    | 161 | 0.466 | 0.762 | 0.467 | 0.762 | 0.488 |
+| high   | 379 | 0.504 | 0.774 | 0.588 | NA    | 0.633 |
+
+**Accuracy out of ALL tier questions (an abstention counts as not-correct)**
+
+| tier   |   n |    P1 |    P2 |    P3 |    P4 |    P5 |
+|:-------|----:|------:|------:|------:|------:|------:|
+| low    | 831 | 0.603 | 0.29  | 0.344 | 0.325 | 0.261 |
+| mid    | 161 | 0.466 | 0.099 | 0.174 | 0.099 | 0.124 |
+| high   | 379 | 0.504 | 0.127 | 0.301 | 0     | 0.201 |
+
+Read: the two tables are the same signal under two denominators. Selective accuracy asks "when this gate speaks in this tier, how often is it right?" - the threshold gates P2/P4 look best here because their thresholds filter out exactly the low-confidence questions (P4's high-tier entry is NA by construction: it answers nothing there). Accuracy-out-of-all asks "how often is this gate right about this tier at all?" - abstentions count as misses, so it penalizes heavy abstainers and P1 tops every tier on this denominator. Note P3's selective accuracy does NOT rise with criticality (0.715 low / 0.467 mid / 0.588 high) - when the model chooses to answer, it is not more right on high-criticality questions than on easy ones, consistent with its stakes-blind abstention.
+
 ![Tier abstention](tier_abstention_gates.png)
 
 ## 8. Matched-confidence IDK analysis: P3 vs P5 (test split)

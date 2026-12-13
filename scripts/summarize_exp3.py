@@ -347,6 +347,37 @@ def main():
     w("")
     w(md(pd.DataFrame(tier_comb)))
     w("")
+    tier_sel, tier_all = [], []
+    for t in ("low", "mid", "high"):
+        v = report["tier_breakdown"][t]
+        row_s = {"tier": t, "n": v["n"]}
+        row_a = {"tier": t, "n": v["n"]}
+        for k in GATES:
+            m = v[k]
+            row_s[k] = fmt(m.get("selective_accuracy"), 3)
+            row_a[k] = fmt(m.get("accuracy_all"), 3)
+        tier_sel.append(row_s)
+        tier_all.append(row_a)
+    w("**Selective accuracy (among ANSWERED questions only; abstentions excluded, NA = gate "
+      "answered nothing in the tier)**")
+    w("")
+    w(md(pd.DataFrame(tier_sel)))
+    w("")
+    w("**Accuracy out of ALL tier questions (an abstention counts as not-correct)**")
+    w("")
+    w(md(pd.DataFrame(tier_all)))
+    w("")
+    p3_sel = {t: report["tier_breakdown"][t]["P3"]["selective_accuracy"] for t in ("low", "mid", "high")}
+    w("Read: the two tables are the same signal under two denominators. Selective accuracy asks "
+      "\"when this gate speaks in this tier, how often is it right?\" - the threshold gates P2/P4 look "
+      "best here because their thresholds filter out exactly the low-confidence questions (P4's high-"
+      "tier entry is NA by construction: it answers nothing there). Accuracy-out-of-all asks \"how "
+      "often is this gate right about this tier at all?\" - abstentions count as misses, so it "
+      "penalizes heavy abstainers and P1 tops every tier on this denominator. Note P3's selective "
+      f"accuracy does NOT rise with criticality ({p3_sel['low']:.3f} low / {p3_sel['mid']:.3f} mid / "
+      f"{p3_sel['high']:.3f} high) - when the model chooses to answer, it is not more right on "
+      "high-criticality questions than on easy ones, consistent with its stakes-blind abstention.")
+    w("")
     w("![Tier abstention](tier_abstention_gates.png)")
     w("")
 

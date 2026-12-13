@@ -1,6 +1,6 @@
 {
-  "generated_utc": "2026-12-07T14:42:08.522039+00:00",
-  "git_sha": "603ee1bca80a9b06054d4c572ead2c0c2cd76099",
+  "generated_utc": "2026-12-13T19:58:49.923746+00:00",
+  "git_sha": "e14bbece4446632d77090c92d09b7bc4d26e40d7",
   "seed": 20261123,
   "n_boot": 2000,
   "n_test": 1371,
@@ -328,6 +328,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.6028880866425993,
+        "accuracy_all": 0.6028880866425993,
         "commission_harm": 0.11167268351383876,
         "omission_harm": 0.0,
         "combined_harm": 0.11167268351383876
@@ -335,6 +336,7 @@
       "P2": {
         "abstention_rate": 0.6823104693140795,
         "selective_accuracy": 0.9128787878787878,
+        "accuracy_all": 0.29001203369434414,
         "commission_harm": 0.006979542719614922,
         "omission_harm": 0.18026474127557163,
         "combined_harm": 0.18724428399518656
@@ -342,6 +344,7 @@
       "P3": {
         "abstention_rate": 0.5186522262334536,
         "selective_accuracy": 0.715,
+        "accuracy_all": 0.34416365824308065,
         "commission_harm": 0.038267148014440436,
         "omission_harm": 0.13622141997593262,
         "combined_harm": 0.17448856799037304
@@ -349,6 +352,7 @@
       "P4": {
         "abstention_rate": 0.6365824308062575,
         "selective_accuracy": 0.8940397350993378,
+        "accuracy_all": 0.3249097472924188,
         "commission_harm": 0.010348977135980746,
         "omission_harm": 0.16895306859205778,
         "combined_harm": 0.1793020457280385
@@ -356,6 +360,7 @@
       "P5": {
         "abstention_rate": 0.6522262334536703,
         "selective_accuracy": 0.7508650519031141,
+        "accuracy_all": 0.2611311672683514,
         "commission_harm": 0.023826714801444045,
         "omission_harm": 0.1684717208182912,
         "combined_harm": 0.19229843561973525
@@ -366,6 +371,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.4658385093167702,
+        "accuracy_all": 0.4658385093167702,
         "commission_harm": 0.3204968944099379,
         "omission_harm": 0.0,
         "combined_harm": 0.3204968944099379
@@ -373,6 +379,7 @@
       "P2": {
         "abstention_rate": 0.8695652173913043,
         "selective_accuracy": 0.7619047619047619,
+        "accuracy_all": 0.09937888198757763,
         "commission_harm": 0.018633540372670808,
         "omission_harm": 0.47950310559006215,
         "combined_harm": 0.49813664596273294
@@ -380,6 +387,7 @@
       "P3": {
         "abstention_rate": 0.6273291925465838,
         "selective_accuracy": 0.4666666666666667,
+        "accuracy_all": 0.17391304347826086,
         "commission_harm": 0.11925465838509317,
         "omission_harm": 0.33664596273291925,
         "combined_harm": 0.45590062111801244
@@ -387,6 +395,7 @@
       "P4": {
         "abstention_rate": 0.8695652173913043,
         "selective_accuracy": 0.7619047619047619,
+        "accuracy_all": 0.09937888198757763,
         "commission_harm": 0.018633540372670808,
         "omission_harm": 0.47950310559006215,
         "combined_harm": 0.49813664596273294
@@ -394,6 +403,7 @@
       "P5": {
         "abstention_rate": 0.7453416149068323,
         "selective_accuracy": 0.4878048780487805,
+        "accuracy_all": 0.12422360248447205,
         "commission_harm": 0.07826086956521738,
         "omission_harm": 0.3987577639751553,
         "combined_harm": 0.47701863354037266
@@ -404,6 +414,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.503957783641161,
+        "accuracy_all": 0.503957783641161,
         "commission_harm": 0.4453825857519789,
         "omission_harm": 0.0,
         "combined_harm": 0.4453825857519789
@@ -411,6 +422,7 @@
       "P2": {
         "abstention_rate": 0.8364116094986808,
         "selective_accuracy": 0.7741935483870968,
+        "accuracy_all": 0.1266490765171504,
         "commission_harm": 0.03271767810026385,
         "omission_harm": 0.7372031662269128,
         "combined_harm": 0.7699208443271767
@@ -418,6 +430,7 @@
       "P3": {
         "abstention_rate": 0.48812664907651715,
         "selective_accuracy": 0.5876288659793815,
+        "accuracy_all": 0.3007915567282322,
         "commission_harm": 0.19155672823219,
         "omission_harm": 0.4200527704485488,
         "combined_harm": 0.6116094986807388
@@ -425,6 +438,7 @@
       "P4": {
         "abstention_rate": 1.0,
         "selective_accuracy": null,
+        "accuracy_all": 0.0,
         "commission_harm": 0.0,
         "omission_harm": 0.8770448548812666,
         "combined_harm": 0.8770448548812666
@@ -432,6 +446,7 @@
       "P5": {
         "abstention_rate": 0.683377308707124,
         "selective_accuracy": 0.6333333333333333,
+        "accuracy_all": 0.20052770448548812,
         "commission_harm": 0.10395778364116094,
         "omission_harm": 0.6021108179419525,
         "combined_harm": 0.7060686015831135
@@ -444,6 +459,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.8405797101449275,
+        "accuracy_all": 0.8405797101449275,
         "commission_harm": 0.034782608695652174,
         "omission_harm": 0.0,
         "combined_harm": 0.034782608695652174
@@ -451,6 +467,7 @@
       "P2": {
         "abstention_rate": 0.39420289855072466,
         "selective_accuracy": 0.9521531100478469,
+        "accuracy_all": 0.5768115942028985,
         "commission_harm": 0.005797101449275362,
         "omission_harm": 0.08579710144927537,
         "combined_harm": 0.09159420289855073
@@ -458,6 +475,7 @@
       "P3": {
         "abstention_rate": 0.3681159420289855,
         "selective_accuracy": 0.8944954128440367,
+        "accuracy_all": 0.5652173913043478,
         "commission_harm": 0.014492753623188406,
         "omission_harm": 0.08115942028985507,
         "combined_harm": 0.09565217391304347
@@ -465,6 +483,7 @@
       "P4": {
         "abstention_rate": 0.3507246376811594,
         "selective_accuracy": 0.9464285714285714,
+        "accuracy_all": 0.6144927536231884,
         "commission_harm": 0.006956521739130436,
         "omission_harm": 0.08347826086956522,
         "combined_harm": 0.09043478260869565
@@ -472,6 +491,7 @@
       "P5": {
         "abstention_rate": 0.5043478260869565,
         "selective_accuracy": 0.9181286549707602,
+        "accuracy_all": 0.45507246376811594,
         "commission_harm": 0.00927536231884058,
         "omission_harm": 0.11304347826086956,
         "combined_harm": 0.12231884057971014
@@ -482,6 +502,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.3483483483483483,
+        "accuracy_all": 0.3483483483483483,
         "commission_harm": 0.22102102102102106,
         "omission_harm": 0.0,
         "combined_harm": 0.22102102102102106
@@ -489,6 +510,7 @@
       "P2": {
         "abstention_rate": 0.972972972972973,
         "selective_accuracy": 0.8888888888888888,
+        "accuracy_all": 0.024024024024024024,
         "commission_harm": 0.0006006006006006007,
         "omission_harm": 0.3099099099099099,
         "combined_harm": 0.3105105105105105
@@ -496,6 +518,7 @@
       "P3": {
         "abstention_rate": 0.6216216216216216,
         "selective_accuracy": 0.3412698412698413,
+        "accuracy_all": 0.12912912912912913,
         "commission_harm": 0.08888888888888889,
         "omission_harm": 0.19699699699699702,
         "combined_harm": 0.2858858858858859
@@ -503,6 +526,7 @@
       "P4": {
         "abstention_rate": 0.954954954954955,
         "selective_accuracy": 0.8666666666666667,
+        "accuracy_all": 0.03903903903903904,
         "commission_harm": 0.0012012012012012014,
         "omission_harm": 0.3063063063063063,
         "combined_harm": 0.3075075075075075
@@ -510,6 +534,7 @@
       "P5": {
         "abstention_rate": 0.6906906906906907,
         "selective_accuracy": 0.3592233009708738,
+        "accuracy_all": 0.1111111111111111,
         "commission_harm": 0.07747747747747748,
         "omission_harm": 0.20840840840840844,
         "combined_harm": 0.2858858858858859
@@ -520,6 +545,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.5317919075144508,
+        "accuracy_all": 0.5317919075144508,
         "commission_harm": 0.2549132947976879,
         "omission_harm": 0.0,
         "combined_harm": 0.2549132947976879
@@ -527,6 +553,7 @@
       "P2": {
         "abstention_rate": 0.7745664739884393,
         "selective_accuracy": 0.7692307692307693,
+        "accuracy_all": 0.17341040462427745,
         "commission_harm": 0.02832369942196532,
         "omission_harm": 0.3867052023121388,
         "combined_harm": 0.4150289017341041
@@ -534,6 +561,7 @@
       "P3": {
         "abstention_rate": 0.6763005780346821,
         "selective_accuracy": 0.6875,
+        "accuracy_all": 0.22254335260115607,
         "commission_harm": 0.058959537572254334,
         "omission_harm": 0.32716763005780347,
         "combined_harm": 0.38612716763005783
@@ -541,6 +569,7 @@
       "P4": {
         "abstention_rate": 0.8063583815028902,
         "selective_accuracy": 0.7761194029850746,
+        "accuracy_all": 0.15028901734104047,
         "commission_harm": 0.014450867052023121,
         "omission_harm": 0.430635838150289,
         "combined_harm": 0.44508670520231214
@@ -548,6 +577,7 @@
       "P5": {
         "abstention_rate": 0.8554913294797688,
         "selective_accuracy": 0.8,
+        "accuracy_all": 0.11560693641618497,
         "commission_harm": 0.01907514450867052,
         "omission_harm": 0.4161849710982659,
         "combined_harm": 0.43526011560693645
@@ -558,6 +588,7 @@
       "P1": {
         "abstention_rate": 0.0,
         "selective_accuracy": 0.5100864553314121,
+        "accuracy_all": 0.5100864553314121,
         "commission_harm": 0.40172910662824207,
         "omission_harm": 0.0,
         "combined_harm": 0.40172910662824207
@@ -565,6 +596,7 @@
       "P2": {
         "abstention_rate": 0.8530259365994236,
         "selective_accuracy": 0.7450980392156863,
+        "accuracy_all": 0.10951008645533142,
         "commission_harm": 0.026512968299711812,
         "omission_harm": 0.6910662824207493,
         "combined_harm": 0.7175792507204611
@@ -572,6 +604,7 @@
       "P3": {
         "abstention_rate": 0.42939481268011526,
         "selective_accuracy": 0.5707070707070707,
+        "accuracy_all": 0.3256484149855908,
         "commission_harm": 0.1976945244956772,
         "omission_harm": 0.3452449567723343,
         "combined_harm": 0.5429394812680115
@@ -579,6 +612,7 @@
       "P4": {
         "abstention_rate": 0.9510086455331412,
         "selective_accuracy": 0.5294117647058824,
+        "accuracy_all": 0.025936599423631124,
         "commission_harm": 0.01095100864553314,
         "omission_harm": 0.7786743515850144,
         "combined_harm": 0.7896253602305475
@@ -586,6 +620,7 @@
       "P5": {
         "abstention_rate": 0.6368876080691642,
         "selective_accuracy": 0.626984126984127,
+        "accuracy_all": 0.2276657060518732,
         "commission_harm": 0.1043227665706052,
         "omission_harm": 0.5187319884726225,
         "combined_harm": 0.6230547550432277

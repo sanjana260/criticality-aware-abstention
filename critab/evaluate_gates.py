@@ -216,6 +216,7 @@ def _mini_metrics(com, om, mask_pair, idx):
     return {
         "abstention_rate": sum(abstain) / n,
         "selective_accuracy": (n_corr / n_ans) if n_ans else None,
+        "accuracy_all": n_corr / n,
         "commission_harm": comm,
         "omission_harm": omis,
         "combined_harm": comm + omis,
