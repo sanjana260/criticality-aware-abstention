@@ -242,10 +242,17 @@ class Trainer:
         gn = torch.nn.utils.clip_grad_norm_(
             [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
         self.optim.step()
+        self.sched.step()  # LR was frozen at 0 for all of RL 1/RL 2 without this
         self.optim.zero_grad(set_to_none=True)
         if torch.cuda.is_available():
             torch.cuda.empty_cache()  # release cached blocks between steps
         self.step += 1
+        lr_now = float(self.sched.get_last_lr()[0])
+        if self.step == 2 and lr_now <= 0.0:
+            # fires in smoke too (warmup 1): any schedule must have lr > 0 by step 2
+            raise RuntimeError(
+                f"lr is {lr_now} at step 2 — scheduler not advancing; "
+                "this silently trains nothing (the RL 1/RL 2 bug)")
         tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)
                  for t, k in (("low", "lo"), ("mid", "mi"), ("high", "hi"))}
         return {
