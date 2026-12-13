@@ -8,32 +8,35 @@ IDK is not scored.
 2 passes per question (rubric level order permuted); scores averaged.
 
 Output: data/severity/severity_scores.jsonl, one row per question:
-  {id, correct_letter, wrong_letters: [..],
+  {id, correct_letter, wrong_letters: [...],
    passes: [{perm, scores: {letter: level}, rationales: {letter: str}}],
-   severity_avg: {letter: float},   <- average over 2 passes
-   severity_rounded: {letter: int}} <- round(avg)
+   severity_avg: {letter: float},    <- average over 2 passes
+   severity_rounded: {letter: int}}  <- round(avg)
 
 Resumable: rows flushed per completed question; rerun skips done ids.
 
-Usage:
-  python3 -m critab.judge_severity
-  python3 -m critab.judge_severity --smoke   # 3 questions into data/severity_smoke/
+Usage (run from repo root):
+  /opt/anaconda3/bin/python3 Severity/code/judge_severity.py --smoke
+  /opt/anaconda3/bin/python3 Severity/code/judge_severity.py
 """
 import argparse
 import json
 import subprocess
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 import anthropic
 
-from .config import SEED
-from .config_severity import (
+# make config importable when run directly
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from config_severity import (
     ANTHROPIC_API_KEY,
     HAIKU_MODEL,
     ITEMS_V2_PATH,
     PERMUTATIONS,
-    SEV_DATA_DIR,
+    SEED,
     SEV_MANIFEST_PATH,
     SEV_SCORES_PATH,
     SEV_SMOKE_DIR,
@@ -63,17 +66,16 @@ SYSTEM = (
 )
 
 
-def _rubric_block(level_order: list[int]) -> str:
+def _rubric_block(level_order: list) -> str:
     return "\n".join(f"Level {lvl}: {SEVERITY_LEVELS[lvl]}" for lvl in level_order)
 
 
 def user_prompt(question: str, correct_letter: str, correct_text: str,
-                wrong_options: dict[str, str], level_order: list[int]) -> str:
+                wrong_options: dict, level_order: list) -> str:
     wrong_block = "\n".join(f"{L}: {text}" for L, text in wrong_options.items())
-    example_keys = list(wrong_options.keys())
     example_json = "{" + ", ".join(
         f'"{L}": {{"level": <1-5>, "rationale": "..."}}'
-        for L in example_keys
+        for L in wrong_options
     ) + "}"
     return (
         f"Question:\n{question}\n\n"
@@ -98,7 +100,7 @@ def _call_haiku(system: str, user: str, max_retries: int = 3) -> str:
                 messages=[{"role": "user", "content": user}],
             )
             return msg.content[0].text
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             last_err = e
             wait = min(2 ** attempt * 2, 30)
             print(f"[severity_judge] attempt {attempt+1} failed ({type(e).__name__}: {e}); retry in {wait}s")
@@ -107,7 +109,6 @@ def _call_haiku(system: str, user: str, max_retries: int = 3) -> str:
 
 
 def _extract_json(text: str) -> dict:
-    import re
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -131,8 +132,7 @@ def _extract_json(text: str) -> dict:
 
 
 def judge_pass(question: str, correct_letter: str, correct_text: str,
-               wrong_options: dict[str, str], perm_idx: int) -> dict:
-    """One permutation call -> {perm, scores: {letter: int}, rationales: {letter: str}}."""
+               wrong_options: dict, perm_idx: int) -> dict:
     prompt = user_prompt(question, correct_letter, correct_text,
                          wrong_options, PERMUTATIONS[perm_idx])
     text = _call_haiku(SYSTEM, prompt)
@@ -152,8 +152,7 @@ def judge_pass(question: str, correct_letter: str, correct_text: str,
     return {"perm": perm_idx, "scores": scores, "rationales": rationales}
 
 
-def aggregate(passes: list[dict], wrong_letters: list[str]) -> dict:
-    """Average scores over passes per option."""
+def aggregate(passes: list, wrong_letters: list) -> dict:
     avg, rounded = {}, {}
     for L in wrong_letters:
         vals = [p["scores"][L] for p in passes]
@@ -164,37 +163,24 @@ def aggregate(passes: list[dict], wrong_letters: list[str]) -> dict:
 
 
 def judge_one(record: dict) -> dict:
-    """Score all wrong options for one record across all permutations.
-
-    Supports items_v2 format (answer_letter/answer_index/options)
-    and the older format (letters/gold_idx).
-    """
+    """Score all wrong options for one record across all permutations."""
     question = record["question"]
     options = record["options"]
 
-    # Derive letter labels from option count (A..J for up to 10-option MMLU-Pro)
+    # derive letter labels from option count (A..J for up to 10-option MMLU-Pro)
     n = len(options)
     letters = [chr(ord("A") + i) for i in range(n)]
 
-    # Correct answer
-    if "answer_index" in record:
-        gold_idx = record["answer_index"]
-    else:
-        gold_idx = record["gold_idx"]
-
+    gold_idx = record.get("answer_index", record.get("gold_idx"))
     correct_letter = letters[gold_idx]
     correct_text = options[gold_idx]
 
-    wrong_options = {
-        letters[i]: options[i]
-        for i in range(n)
-        if i != gold_idx
-    }
-    # filter out IDK if present (older format with idk_idx)
+    wrong_options = {letters[i]: options[i] for i in range(n) if i != gold_idx}
+
+    # filter IDK if present (older format)
     idk_idx = record.get("idk_idx")
     if idk_idx is not None:
-        idk_letter = letters[idk_idx]
-        wrong_options.pop(idk_letter, None)
+        wrong_options.pop(letters[idk_idx], None)
 
     wrong_letters = list(wrong_options.keys())
     passes = [
@@ -218,11 +204,10 @@ def git_sha() -> str:
         return "unknown"
 
 
-def run(records: list[dict], out_path=None, workers: int = 4,
+def run(records: list, out_path=None, workers: int = 4,
         sleep_s: float = 0.3, progress_every: int = 25) -> dict:
-    """Score all records; resumable; flushes per completed question."""
     out_path = out_path or SEV_SCORES_PATH
-    done: dict[str, dict] = {}
+    done = {}
     try:
         with open(out_path) as f:
             for line in f:
@@ -261,9 +246,9 @@ def run(records: list[dict], out_path=None, workers: int = 4,
                 try:
                     qid, res = fut.result()
                     counters["calls"] += len(PERMUTATIONS)
-                except Exception as e:  # noqa: BLE001
+                except Exception as e:
                     counters["fails"] += 1
-                    print(f"[severity_judge] FAILED one question ({type(e).__name__}: {e}); will retry on rerun")
+                    print(f"[severity_judge] FAILED ({type(e).__name__}: {e}); will retry on rerun")
                     continue
                 row = {"id": qid, **res}
                 f.write(json.dumps(row) + "\n")
@@ -284,7 +269,7 @@ def run(records: list[dict], out_path=None, workers: int = 4,
     return manifest
 
 
-def load_records(smoke: bool = False) -> list[dict]:
+def load_records(smoke: bool = False) -> list:
     records = [json.loads(l) for l in open(ITEMS_V2_PATH)]
     if smoke:
         import random

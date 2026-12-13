@@ -19,19 +19,23 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .config import DATA_DIR, REPO_ROOT, SEED
-
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 load_dotenv(REPO_ROOT / ".env")
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 HAIKU_MODEL = "claude-haiku-5-5"
+SEED = 20261123
 
+DATA_DIR = REPO_ROOT / "data"
+SEV_DIR = REPO_ROOT / "Severity"
 SEV_DATA_DIR = DATA_DIR / "severity"
 SEV_SMOKE_DIR = DATA_DIR / "severity_smoke"
-SEV_RESULTS_DIR = REPO_ROOT / "Severity"
 SEV_DATA_DIR.mkdir(exist_ok=True)
 SEV_SMOKE_DIR.mkdir(exist_ok=True)
-SEV_RESULTS_DIR.mkdir(exist_ok=True)
+
+ITEMS_V2_PATH = DATA_DIR / "final" / "items_v2.jsonl"
+SEV_SCORES_PATH = SEV_DATA_DIR / "severity_scores.jsonl"
+SEV_MANIFEST_PATH = SEV_DATA_DIR / "judge_manifest.json"
 
 # --- Severity rubric anchors ---
 SEVERITY_LEVELS = {
@@ -49,15 +53,10 @@ PERMUTATIONS = [
 ]
 
 # --- Gate criteria ---
-SANITY_MIN = 0.90       # fraction of obvious high/low pairs correctly ordered
-RETEST_MIN = 0.80       # fraction of options with same score on retest
-SANITY_N = 20           # questions for sanity check
-RETEST_N = 30           # questions for test-retest
-
-# --- Items v2 source ---
-ITEMS_V2_PATH = DATA_DIR / "final" / "items_v2.jsonl"
-SEV_SCORES_PATH = SEV_DATA_DIR / "severity_scores.jsonl"
-SEV_MANIFEST_PATH = SEV_DATA_DIR / "judge_manifest.json"
+SANITY_MIN = 0.90
+RETEST_MIN = 0.80
+SANITY_N = 20
+RETEST_N = 30
 
 
 def config_hash() -> str:
