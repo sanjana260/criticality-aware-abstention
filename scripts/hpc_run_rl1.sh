@@ -30,6 +30,7 @@ set -euo pipefail
 MODE="${MODE:-full}"
 RUN_ID="${RUN_ID:-armc_seed0}"
 REWARD="${REWARD:-r11c}"   # r11c (arm C treatment) | truthrl (control) | com_only
+LAMBDA_COM="${LAMBDA_COM:-}"  # commission weight for com_only (e.g. 2, 4, 8); empty = spec default (4)
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
@@ -44,9 +45,13 @@ export TORCH_HOME=/scratch/$USER/.cache/torch
 PYTHON=$ENV_DIR/bin/python
 
 mkdir -p /scratch/$USER/logs "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
+
+# reward args for the trainer (LAMBDA_COM only applies to com_only)
+REWARD_ARGS=(--reward "${REWARD}")
+if [ -n "${LAMBDA_COM}" ]; then REWARD_ARGS+=(--lambda-com "${LAMBDA_COM}"); fi
 cd "$PROJECT"
 
-echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD node=$(hostname) ==="
+echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} node=$(hostname) ==="
 nvidia-smi -L || true
 $PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
 
@@ -55,8 +60,8 @@ if [ "$MODE" = "parity" ]; then
 
 elif [ "$MODE" = "smoke" ]; then
   # sandbox namespace; smoke jobs must never run concurrently
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}"
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" || true
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke "${REWARD_ARGS[@]}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume "${REWARD_ARGS[@]}" || true
 
 elif [ "$MODE" = "full" ]; then
   # overnight-safe: run the two pre-flight gates INSIDE the job before training.
@@ -66,11 +71,11 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
   $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
   echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox, fresh) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke "${REWARD_ARGS[@]}"
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume "${REWARD_ARGS[@]}"
   echo "=== GATES PASSED — training ${RUN_ID} (reward=${REWARD}) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume "${REWARD_ARGS[@]}"
   echo "=== readout (test + calib) ==="
   $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
 else

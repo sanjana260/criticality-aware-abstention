@@ -103,11 +103,13 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
 
 
 class Trainer:
-    def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c"):
+    def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c",
+                 lambda_com: float | None = None):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
-        self.reward_fn = get_reward(reward_spec)
+        self.lambda_com = lambda_com
+        self.reward_fn = get_reward(reward_spec, lambda_com)
         self.model_id = BASE_MODEL_ID
         self.records = load_train_records(smoke)
         self.tok = AutoTokenizer.from_pretrained(self.model_id)
@@ -308,6 +310,7 @@ class Trainer:
             "git_sha": git_sha(),
             "config_hash": config_hash(),
             "reward_spec": self.reward_spec,
+            "lambda_com": self.lambda_com,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -406,7 +409,12 @@ def main():
     ap.add_argument("--reward", default="r11c", choices=sorted(REWARD_SPECS),
                     help="reward spec (default: arm C). Locked into the manifest "
                          "and asserted on resume.")
+    ap.add_argument("--lambda-com", type=float, default=None,
+                    help="commission weight for com_only (e.g. 2 = mildly cautious, "
+                         "8 = cautious). Ignored for other specs; locked into manifest.")
     args = ap.parse_args()
+    if args.lambda_com is not None and args.reward != "com_only":
+        raise SystemExit("--lambda-com applies only to --reward com_only")
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     if args.smoke and not args.resume:
@@ -419,7 +427,8 @@ def main():
                 shutil.rmtree(p)
             elif p.exists():
                 p.unlink()
-    tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward)
+    tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
+                 lambda_com=args.lambda_com)
     n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
@@ -433,6 +442,8 @@ def main():
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
             assert m.get("reward_spec", "r11c") == args.reward, \
                 f"reward spec mismatch: {m.get('reward_spec')} vs {args.reward}"
+            assert m.get("lambda_com") == args.lambda_com, \
+                f"lambda_com mismatch: {m.get('lambda_com')} vs {args.lambda_com}"
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl1] --resume given but no state.pt yet — starting fresh")

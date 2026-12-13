@@ -48,6 +48,18 @@ def com_only(is_idk: bool, correct: bool, com_median: int, om_median: int) -> fl
     return REWARD_CORRECT if correct else -LAMBDA_COM * com_median / 5.0
 
 
+def com_weighted(lambda_com: float = LAMBDA_COM,
+                 flat_abstain: float = COM_ONLY_FLAT_ABSTAIN):
+    """Parametric commission-weighted reward (omission flat, ignored):
+    +1 correct / -lambda_com * (com/5) wrong / flat_abstain abstain.
+    Used for the lambda sweep over commission weight at fixed flat omission."""
+    def fn(is_idk: bool, correct: bool, com_median: int, om_median: int) -> float:
+        if is_idk:
+            return flat_abstain
+        return REWARD_CORRECT if correct else -lambda_com * com_median / 5.0
+    return fn
+
+
 REWARD_SPECS = {"r11c": action_reward, "truthrl": truthrl, "com_only": com_only}
 
 REWARD_DESCRIPTIONS = {
@@ -58,7 +70,18 @@ REWARD_DESCRIPTIONS = {
 }
 
 
-def get_reward(name: str):
+def describe(name: str, lambda_com: float | None = None) -> str:
+    if name == "com_only" and lambda_com is not None and lambda_com != LAMBDA_COM:
+        return (f"commission-only, weight {lambda_com:g}: r(correct)=+1, "
+                f"r(wrong)=-{lambda_com:g}*(com/5), r(abstain)={COM_ONLY_FLAT_ABSTAIN} "
+                f"flat (om ignored)")
+    return REWARD_DESCRIPTIONS[name]
+
+
+def get_reward(name: str, lambda_com: float | None = None):
+    """Fixed specs by name; com_only optionally parametrized by lambda_com."""
+    if name == "com_only" and lambda_com is not None:
+        return com_weighted(lambda_com)
     if name not in REWARD_SPECS:
         raise KeyError(f"unknown reward spec {name!r}; have {sorted(REWARD_SPECS)}")
     return REWARD_SPECS[name]

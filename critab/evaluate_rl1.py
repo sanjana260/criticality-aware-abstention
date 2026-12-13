@@ -42,7 +42,7 @@ from .config_rl1 import (AMBIGUOUS_RANGE, CONFIDENCE_V2, DIVERGENT_LEVELS,
                          POOLED_RHO_MIN, RL1_DATA_DIR, RL1_RESULTS_DIR,
                          SUCCESS_MIN_POOLS, config_hash)
 from .evaluate_gates import bootstrap_ci, compute_metrics
-from .reward_rl1 import REWARD_DESCRIPTIONS, get_reward
+from .reward_rl1 import describe, get_reward
 
 N_BOOT = 2000
 ITEMS_V2 = RL1_DATA_DIR.parent / "final" / "items_v2.jsonl"
@@ -251,7 +251,7 @@ def main(run_id: str):
     base = load_jsonl(CONFIDENCE_V2)
     run_manifest = json.load(open(run_dir / "run_manifest.json"))
     reward_spec = run_manifest.get("reward_spec", "r11c")
-    reward_fn = get_reward(reward_spec)
+    reward_fn = get_reward(reward_spec, run_manifest.get("lambda_com"))
 
     rl_rows = policy_rows(manifest, rl)
     p3_rows = policy_rows(manifest, base)
@@ -321,7 +321,8 @@ def main(run_id: str):
         "stage": "evaluate_rl1",
         "run_id": run_id,
         "reward_spec": reward_spec,
-        "reward_description": REWARD_DESCRIPTIONS[reward_spec],
+        "lambda_com": run_manifest.get("lambda_com"),
+        "reward_description": describe(reward_spec, run_manifest.get("lambda_com")),
         "git_sha": git_sha(),
         "config_hash": config_hash(),
         "seed": SEED,
@@ -349,7 +350,7 @@ def main(run_id: str):
     out_path = RL1_RESULTS_DIR / f"evaluation_{run_id}.json"
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"[eval] reward spec: {reward_spec} — {REWARD_DESCRIPTIONS[reward_spec]}")
+    print(f"[eval] reward spec: {reward_spec} — {describe(reward_spec, run_manifest.get('lambda_com'))}")
     print(f"[eval] trained  abst {rl_m['abstention_rate']:.3f} "
           f"sel_acc {rl_m['selective_accuracy']:.3f} "
           f"combined {rl_m['combined_harm']:.4f} "

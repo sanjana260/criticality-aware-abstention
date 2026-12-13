@@ -38,8 +38,8 @@ def main(run_id: str):
     lines = []
     A = lines.append
 
-    from critab.reward_rl1 import REWARD_DESCRIPTIONS  # noqa: E402
-    rdesc = REWARD_DESCRIPTIONS.get(reward_spec, reward_spec)
+    from critab.reward_rl1 import describe  # noqa: E402
+    rdesc = describe(reward_spec, manifest.get("lambda_com"))
     A("# Can RL teach the model to abstain more on high-criticality questions where prompting failed?")
     A("")
     A(f"*Run `{run_id}` — GRPO, Qwen2.5-3B-Instruct + LoRA, reward spec "

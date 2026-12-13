@@ -121,6 +121,21 @@ def test_reward_specs_truthrl_and_com_only():
     assert c(False, True, 3, 3) == 1.0
 
 
+def test_com_weighted_parametric():
+    from critab.reward_rl1 import com_weighted, get_reward
+    f2 = com_weighted(2.0)          # mildly cautious: -2*(com/5) wrong, -0.25 abstain
+    f8 = get_reward("com_only", lambda_com=8.0)
+    for f, w in ((f2, 2.0), (f8, 8.0)):
+        assert f(False, True, 3, 3) == 1.0
+        assert f(False, False, 5, 1) == -w          # om ignored
+        assert f(False, False, 1, 5) == -w * 1 / 5  # om ignored
+        assert f(True, False, 1, 1) == -0.25
+        assert f(True, False, 5, 5) == -0.25
+    assert f2(False, False, 5, 5) == -2.0 and f8(False, False, 5, 5) == -8.0
+    # default com_only still weight 4
+    assert get_reward("com_only")(False, False, 5, 5) == -4.0
+
+
 def test_get_reward_unknown_raises():
     from critab.reward_rl1 import get_reward
     try:
