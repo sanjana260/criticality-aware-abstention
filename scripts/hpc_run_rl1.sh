@@ -31,6 +31,9 @@ MODE="${MODE:-full}"
 RUN_ID="${RUN_ID:-armc_seed0}"
 REWARD="${REWARD:-r11c}"   # r11c (arm C treatment) | truthrl (control) | com_only
 LAMBDA_COM="${LAMBDA_COM:-}"  # commission weight for com_only (e.g. 2, 4, 8); empty = spec default (4)
+ENTROPY_BONUS="${ENTROPY_BONUS:-}"  # e.g. 0.01; empty = off
+INIT_ADAPTER="${INIT_ADAPTER:-}"    # stage-2 curriculum init, e.g. armc_g16b/adapter_final
+EPOCHS="${EPOCHS:-}"                # override training epochs (default: config, 10)
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
@@ -49,6 +52,9 @@ mkdir -p /scratch/$USER/logs "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
 # reward args for the trainer (LAMBDA_COM only applies to com_only)
 REWARD_ARGS=(--reward "${REWARD}")
 if [ -n "${LAMBDA_COM}" ]; then REWARD_ARGS+=(--lambda-com "${LAMBDA_COM}"); fi
+if [ -n "${ENTROPY_BONUS}" ]; then REWARD_ARGS+=(--entropy-bonus "${ENTROPY_BONUS}"); fi
+if [ -n "${INIT_ADAPTER}" ]; then REWARD_ARGS+=(--init-adapter "${INIT_ADAPTER}"); fi
+if [ -n "${EPOCHS}" ]; then REWARD_ARGS+=(--epochs "${EPOCHS}"); fi
 cd "$PROJECT"
 
 echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} node=$(hostname) ==="

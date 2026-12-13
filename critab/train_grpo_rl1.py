@@ -75,11 +75,11 @@ def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
 
 
 def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
-                 reward_fn=action_reward,
+                 reward_fn=action_reward, entropy_bonus: float = 0.0,
                  g: int = N_SAMPLES_G) -> tuple[torch.Tensor, dict]:
     """Sample G actions from the categorical, score rewards, whiten advantages,
-    return the group's loss term (-mean(A * logpi)) and stats. Unit-tested via
-    scripts/test_rl1.py with a deterministic torch seed."""
+    return the group's loss term (-mean(A * logpi) - entropy_bonus * H) and
+    stats. Unit-tested via scripts/test_rl1.py with a deterministic torch seed."""
     idx = torch.multinomial(probs, g, replacement=True)          # [G]
     idk_i = len(logp) - 1                                        # IDK always last
     rewards = [
@@ -93,22 +93,31 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
     picks = logp[idx]                                            # [G]
     a_t = torch.tensor(advs, dtype=picks.dtype, device=picks.device)
     loss = -(a_t * picks).mean()
+    ent_full = -(probs * logp).sum()          # grad-carrying group entropy
+    if entropy_bonus:
+        loss = loss - entropy_bonus * ent_full  # maximize entropy: subtract from loss
     return loss, {
         "idx": idx,
         "rewards": rewards,
         "advs": advs,
         "dead": len(set(idx.tolist())) == 1,
         "abst": float((idx == idk_i).float().mean()),
+        "entropy": float(ent_full.detach()),
     }
 
 
 class Trainer:
     def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c",
-                 lambda_com: float | None = None):
+                 lambda_com: float | None = None, entropy_bonus: float = 0.0,
+                 init_adapter: str | None = None, epochs: int | None = None):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
         self.lambda_com = lambda_com
+        self.entropy_bonus = entropy_bonus
+        self.init_adapter = init_adapter
+        self.epochs = epochs if epochs is not None else EPOCHS
+        self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus, epochs=self.epochs)
         self.reward_fn = get_reward(reward_spec, lambda_com)
         self.model_id = BASE_MODEL_ID
         self.records = load_train_records(smoke)
@@ -146,6 +155,22 @@ class Trainer:
             model.gradient_checkpointing_enable(
                 gradient_checkpointing_kwargs={"use_reentrant": False})
             model.enable_input_require_grads()
+        if self.init_adapter:
+            # stage-2 curriculum: start from a previously converged adapter
+            from peft import set_peft_model_state_dict
+            init = Path(self.init_adapter)
+            if not init.is_absolute() and not init.exists():
+                init = RL1_DATA_DIR / self.init_adapter  # "<run>/adapter_final" shorthand
+            weights_file = init / "adapter_model.safetensors"
+            if not weights_file.exists():
+                weights_file = init / "adapter_model.bin"
+            assert weights_file.exists(), f"init adapter weights not found in {init}"
+            from safetensors.torch import load_file
+            sd = load_file(str(weights_file)) if weights_file.suffix == ".safetensors" \
+                else torch.load(str(weights_file), weights_only=True)
+            missing, unexpected = set_peft_model_state_dict(model, sd)
+            print(f"[rl1] init adapter loaded from {init} "
+                  f"(missing={len(missing or [])}, unexpected={len(unexpected or [])})")
         # from_pretrained loads in eval mode; training-mode forward is required
         # for checkpointing to engage and for use_cache to auto-disable (eval
         # mode keeps the KV cache alive through the autograd graph -> OOM).
@@ -178,7 +203,7 @@ class Trainer:
         """Yield (pos, prompts) for every batch slot, in deterministic order."""
         per_epoch = (len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS
         pos = 0
-        for epoch in range(EPOCHS):
+        for epoch in range(self.epochs):
             order = self.epoch_order(epoch)
             for s in range(0, len(order), BATCH_PROMPTS):
                 if pos >= n_steps:
@@ -213,11 +238,10 @@ class Trainer:
                 ll = torch.stack([rows[b][ids].max() for ids in groups])  # [K]
                 logp = torch.log_softmax(ll, dim=0)          # gradient at T=1
                 probs = torch.softmax(ll / TEMPERATURE, dim=0)
-                loss_i, stats_i = sample_group(logp, probs, r, self.reward_fn)
+                loss_i, stats_i = sample_group(logp, probs, r, self.reward_fn,
+                                               self.entropy_bonus)
                 loss_terms.append(loss_i)
-                with torch.no_grad():
-                    ent_terms.append(float(
-                        -(probs * torch.log(probs + 1e-12)).sum()))
+                ent_terms.append(stats_i["entropy"])
                 per.append({
                     "dead": stats_i["dead"],
                     "abst": stats_i["abst"],
@@ -308,9 +332,11 @@ class Trainer:
             "stage": "train_grpo_rl1",
             "run_id": self.run_dir.name,
             "git_sha": git_sha(),
-            "config_hash": config_hash(),
+            "config_hash": self.cfg_hash,
             "reward_spec": self.reward_spec,
             "lambda_com": self.lambda_com,
+            "entropy_bonus": self.entropy_bonus,
+            "init_adapter": self.init_adapter,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -325,7 +351,7 @@ class Trainer:
         if self.smoke:
             self._run_smoke()
             return
-        n_steps = EPOCHS * ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
+        n_steps = self.epochs * ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
         if self.optim is None:  # already set up (and state-loaded) on resume
             self.setup_training(n_steps)
         if (self.run_dir / "state.pt").exists() and self.step == 0:
@@ -412,6 +438,14 @@ def main():
     ap.add_argument("--lambda-com", type=float, default=None,
                     help="commission weight for com_only (e.g. 2 = mildly cautious, "
                          "8 = cautious). Ignored for other specs; locked into manifest.")
+    ap.add_argument("--entropy-bonus", type=float, default=0.0,
+                    help="entropy bonus coefficient (0 = off). Keeps exploration "
+                         "alive; locked into manifest + config hash.")
+    ap.add_argument("--init-adapter", default=None,
+                    help="adapter dir to initialize from (stage-2 curriculum), e.g. "
+                         "armc_g16b/adapter_final or a direct path.")
+    ap.add_argument("--epochs", type=int, default=None,
+                    help="override training epochs (default: config EPOCHS).")
     args = ap.parse_args()
     if args.lambda_com is not None and args.reward != "com_only":
         raise SystemExit("--lambda-com applies only to --reward com_only")
@@ -428,22 +462,26 @@ def main():
             elif p.exists():
                 p.unlink()
     tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
-                 lambda_com=args.lambda_com)
-    n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
+                 lambda_com=args.lambda_com, entropy_bonus=args.entropy_bonus,
+                 init_adapter=args.init_adapter, epochs=args.epochs)
+    n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
+    cfg_hash = config_hash(entropy_bonus=args.entropy_bonus, epochs=tr.epochs)
     if args.resume and (run_dir / "state.pt").exists():
         m_path = run_dir / "run_manifest.json"
         if m_path.exists():
             m = json.load(open(m_path))
-            assert m.get("config_hash") == config_hash(), \
-                f"config_hash mismatch: {m.get('config_hash')} vs {config_hash()}"
+            assert m.get("config_hash") == cfg_hash, \
+                f"config_hash mismatch: {m.get('config_hash')} vs {cfg_hash}"
             assert m.get("git_sha") == git_sha(), \
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
             assert m.get("reward_spec", "r11c") == args.reward, \
                 f"reward spec mismatch: {m.get('reward_spec')} vs {args.reward}"
             assert m.get("lambda_com") == args.lambda_com, \
                 f"lambda_com mismatch: {m.get('lambda_com')} vs {args.lambda_com}"
+            assert m.get("entropy_bonus", 0.0) == args.entropy_bonus, \
+                f"entropy_bonus mismatch: {m.get('entropy_bonus')} vs {args.entropy_bonus}"
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl1] --resume given but no state.pt yet — starting fresh")

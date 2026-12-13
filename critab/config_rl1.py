@@ -124,7 +124,7 @@ SMOKE_N_PROMPTS = 20
 SMOKE_STEPS = 5
 
 
-def config_hash() -> str:
+def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS) -> str:
     """Stable hash of everything that must not drift between resume/restart."""
     payload = {
         "reward": {
@@ -132,12 +132,12 @@ def config_hash() -> str:
         },
         "training": {
             "g": N_SAMPLES_G, "temperature": TEMPERATURE, "batch": BATCH_PROMPTS,
-            "epochs": EPOCHS, "microbatch": MICROBATCH_PROMPTS,
+            "epochs": epochs, "microbatch": MICROBATCH_PROMPTS,
             "gradient_checkpointing": GRADIENT_CHECKPOINTING, "lora_r": LORA_R,
             "lora_alpha": LORA_ALPHA, "lora_dropout": LORA_DROPOUT,
             "target_modules": sorted(LORA_TARGET_MODULES), "lr": LR,
             "warmup": WARMUP_STEPS, "adv_eps": ADV_EPS, "grad_clip": GRAD_CLIP,
-            "entropy_bonus": ENTROPY_BONUS, "dtype": DTYPE,
+            "entropy_bonus": entropy_bonus, "dtype": DTYPE,
         },
         "base_model": BASE_MODEL_ID,
         "seed": SEED,

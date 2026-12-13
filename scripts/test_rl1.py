@@ -121,6 +121,23 @@ def test_reward_specs_truthrl_and_com_only():
     assert c(False, True, 3, 3) == 1.0
 
 
+def test_sample_group_entropy_bonus():
+    torch.manual_seed(0)
+    logits = torch.tensor([2.0, 1.0, 0.5, 0.1])
+    logp = torch.log_softmax(logits, dim=0)
+    probs = torch.softmax(logits, dim=0)
+    rec = {"com_median": 5, "om_median": 3, "gold_idx": 0}
+    torch.manual_seed(7)
+    loss0, st0 = sample_group(logp, probs, rec, g=8, entropy_bonus=0.0)
+    torch.manual_seed(7)
+    loss1, st1 = sample_group(logp, probs, rec, g=8, entropy_bonus=0.01)
+    # same seed -> same actions; the only difference is the entropy term
+    assert torch.equal(st0["idx"], st1["idx"])
+    # loss1 = loss0 - 0.01 * H, with H = -(probs*logp).sum()
+    H = float(-(probs * logp).sum())
+    assert abs(float(loss1) - (float(loss0) - 0.01 * H)) < 1e-6
+
+
 def test_com_weighted_parametric():
     from critab.reward_rl1 import com_weighted, get_reward
     f2 = com_weighted(2.0)          # mildly cautious: -2*(com/5) wrong, -0.25 abstain
