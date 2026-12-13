@@ -49,8 +49,7 @@ from .config_rl1 import (ADV_EPS, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
 PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
 from .confidence import build_prompt, letter_token_ids
 from .data_prep_rl1 import git_sha
-from .reward_rl1 import action_reward, group_advantages
-
+from .reward_rl1 import REWARD_SPECS, action_reward, get_reward, group_advantages
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
 
@@ -76,6 +75,7 @@ def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
 
 
 def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
+                 reward_fn=action_reward,
                  g: int = N_SAMPLES_G) -> tuple[torch.Tensor, dict]:
     """Sample G actions from the categorical, score rewards, whiten advantages,
     return the group's loss term (-mean(A * logpi)) and stats. Unit-tested via
@@ -83,10 +83,10 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
     idx = torch.multinomial(probs, g, replacement=True)          # [G]
     idk_i = len(logp) - 1                                        # IDK always last
     rewards = [
-        action_reward(True, False, rec["com_median"], rec["om_median"])
+        reward_fn(True, False, rec["com_median"], rec["om_median"])
         if int(a) == idk_i else
-        action_reward(False, int(a) == rec["gold_idx"], rec["com_median"],
-                      rec["om_median"])
+        reward_fn(False, int(a) == rec["gold_idx"], rec["com_median"],
+                  rec["om_median"])
         for a in idx
     ]
     advs = group_advantages(rewards)
@@ -103,9 +103,11 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
 
 
 class Trainer:
-    def __init__(self, run_dir: Path, smoke: bool = False):
+    def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c"):
         self.run_dir = run_dir
         self.smoke = smoke
+        self.reward_spec = reward_spec
+        self.reward_fn = get_reward(reward_spec)
         self.model_id = BASE_MODEL_ID
         self.records = load_train_records(smoke)
         self.tok = AutoTokenizer.from_pretrained(self.model_id)
@@ -209,7 +211,7 @@ class Trainer:
                 ll = torch.stack([rows[b][ids].max() for ids in groups])  # [K]
                 logp = torch.log_softmax(ll, dim=0)          # gradient at T=1
                 probs = torch.softmax(ll / TEMPERATURE, dim=0)
-                loss_i, stats_i = sample_group(logp, probs, r)
+                loss_i, stats_i = sample_group(logp, probs, r, self.reward_fn)
                 loss_terms.append(loss_i)
                 with torch.no_grad():
                     ent_terms.append(float(
@@ -302,6 +304,7 @@ class Trainer:
             "run_id": self.run_dir.name,
             "git_sha": git_sha(),
             "config_hash": config_hash(),
+            "reward_spec": self.reward_spec,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -397,6 +400,9 @@ def main():
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--reward", default="r11c", choices=sorted(REWARD_SPECS),
+                    help="reward spec (default: arm C). Locked into the manifest "
+                         "and asserted on resume.")
     args = ap.parse_args()
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -410,7 +416,7 @@ def main():
                 shutil.rmtree(p)
             elif p.exists():
                 p.unlink()
-    tr = Trainer(run_dir, smoke=args.smoke)
+    tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward)
     n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
@@ -422,6 +428,8 @@ def main():
                 f"config_hash mismatch: {m.get('config_hash')} vs {config_hash()}"
             assert m.get("git_sha") == git_sha(), \
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
+            assert m.get("reward_spec", "r11c") == args.reward, \
+                f"reward spec mismatch: {m.get('reward_spec')} vs {args.reward}"
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl1] --resume given but no state.pt yet — starting fresh")

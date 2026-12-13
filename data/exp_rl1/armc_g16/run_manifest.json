@@ -1,0 +1,12 @@
+{
+  "stage": "train_grpo_rl1",
+  "run_id": "armc_g16",
+  "git_sha": "4c19abe",
+  "config_hash": "8bc60df8a633c7fa",
+  "split_hash": "17738a6fc0734610",
+  "seed": 20261123,
+  "smoke": false,
+  "n_records": 586,
+  "n_steps_planned": 130,
+  "finished": true
+}

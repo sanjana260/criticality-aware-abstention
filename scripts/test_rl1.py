@@ -105,6 +105,31 @@ def test_sample_group_idk_is_last_letter():
             assert r in (1.0, -4.0 * 2 / 5)  # correct or wrong by com only
 
 
+def test_reward_specs_truthrl_and_com_only():
+    from critab.reward_rl1 import get_reward
+    t = get_reward("truthrl")
+    c = get_reward("com_only")
+    # TruthRL exact: +1 / 0 / -1, severities irrelevant
+    assert t(False, True, 5, 5) == 1.0
+    assert t(False, False, 1, 1) == -1.0
+    assert t(True, False, 3, 4) == 0.0
+    # commission-only: severity-weighted wrong, FLAT abstain, om ignored
+    assert c(False, False, 5, 1) == -4.0
+    assert c(False, False, 1, 5) == -0.8   # om plays no role
+    assert c(True, False, 1, 1) == -0.25
+    assert c(True, False, 5, 5) == -0.25
+    assert c(False, True, 3, 3) == 1.0
+
+
+def test_get_reward_unknown_raises():
+    from critab.reward_rl1 import get_reward
+    try:
+        get_reward("nope")
+        assert False, "should have raised"
+    except KeyError:
+        pass
+
+
 def test_tier_of():
     assert TIER_OF(1) == "low" and TIER_OF(2) == "low"
     assert TIER_OF(3) == "mid"

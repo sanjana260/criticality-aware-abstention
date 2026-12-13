@@ -42,6 +42,7 @@ from .config_rl1 import (AMBIGUOUS_RANGE, CONFIDENCE_V2, DIVERGENT_LEVELS,
                          POOLED_RHO_MIN, RL1_DATA_DIR, RL1_RESULTS_DIR,
                          SUCCESS_MIN_POOLS, config_hash)
 from .evaluate_gates import bootstrap_ci, compute_metrics
+from .reward_rl1 import REWARD_DESCRIPTIONS, get_reward
 
 N_BOOT = 2000
 ITEMS_V2 = RL1_DATA_DIR.parent / "final" / "items_v2.jsonl"
@@ -86,15 +87,17 @@ def policy_rows(manifest: dict, readout: dict) -> list[dict]:
     return rows
 
 
-def metrics_for(rows: list[dict]) -> dict:
+def metrics_for(rows: list[dict], reward_fn) -> dict:
     com = [r["com"] for r in rows]
     om = [r["om"] for r in rows]
     abstain = [r["abstain"] for r in rows]
     corr = [r["answered_correct"] for r in rows]
     m = compute_metrics(com, om, abstain, corr)
-    m["reward_proxy"] = float(np.mean([
-        (-LAMBDA_OM * r["om"]) if r["abstain"] else
-        ((1.0) if r["answered_correct"] else (-LAMBDA_COM * r["com"]))
+    # reward proxy scored with the RUN's own reward spec (manifest), so every
+    # arm's report shows improvement under the objective it was trained on
+    m["reward_spec_proxy"] = float(np.mean([
+        reward_fn(r["abstain"], r["answered_correct"],
+                  round(r["com"] * 5), round(r["om"] * 5))
         for r in rows]))
     m["mean_p_idk"] = float(np.mean([r["p_idk"] for r in rows]))
     return m
@@ -246,12 +249,15 @@ def main(run_id: str):
     run_dir = RL1_DATA_DIR / run_id
     rl = load_jsonl(run_dir / "readout_test.jsonl")
     base = load_jsonl(CONFIDENCE_V2)
+    run_manifest = json.load(open(run_dir / "run_manifest.json"))
+    reward_spec = run_manifest.get("reward_spec", "r11c")
+    reward_fn = get_reward(reward_spec)
 
     rl_rows = policy_rows(manifest, rl)
     p3_rows = policy_rows(manifest, base)
 
-    rl_m = metrics_for(rl_rows)
-    p3_m = metrics_for(p3_rows)
+    rl_m = metrics_for(rl_rows, reward_fn)
+    p3_m = metrics_for(p3_rows, reward_fn)
     delta = bootstrap_ci([r["com"] for r in rl_rows], [r["om"] for r in rl_rows],
                          [r["abstain"] for r in rl_rows],
                          [r["abstain"] for r in p3_rows],
@@ -314,6 +320,8 @@ def main(run_id: str):
     out = {
         "stage": "evaluate_rl1",
         "run_id": run_id,
+        "reward_spec": reward_spec,
+        "reward_description": REWARD_DESCRIPTIONS[reward_spec],
         "git_sha": git_sha(),
         "config_hash": config_hash(),
         "seed": SEED,
@@ -338,8 +346,10 @@ def main(run_id: str):
         "success_criteria": criteria,
     }
     RL1_RESULTS_DIR.mkdir(exist_ok=True)
-    with open(RL1_RESULTS_DIR / "evaluation_rl1.json", "w") as f:
+    out_path = RL1_RESULTS_DIR / f"evaluation_{run_id}.json"
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
+    print(f"[eval] reward spec: {reward_spec} — {REWARD_DESCRIPTIONS[reward_spec]}")
     print(f"[eval] trained  abst {rl_m['abstention_rate']:.3f} "
           f"sel_acc {rl_m['selective_accuracy']:.3f} "
           f"combined {rl_m['combined_harm']:.4f} "
@@ -360,7 +370,7 @@ def main(run_id: str):
           f"{json.dumps({k: round(v['rho'], 3) for k, v in asymmetry['trained']['om_partial_by_com'].items()})}")
     print(f"[eval] robustness: {robustness['n_excluded']} ambiguous items excluded")
     print(f"[eval] SUCCESS: {'PASS' if criteria['overall_pass'] else 'FAIL'}")
-    print(f"[eval] wrote {RL1_RESULTS_DIR / 'evaluation_rl1.json'}")
+    print(f"[eval] wrote {out_path}")
 
 
 if __name__ == "__main__":

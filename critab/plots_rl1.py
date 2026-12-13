@@ -17,7 +17,7 @@ from .config_rl1 import RL1_DATA_DIR, RL1_RESULTS_DIR
 
 def main(run_id: str):
     run_dir = RL1_DATA_DIR / run_id
-    ev = json.load(open(RL1_RESULTS_DIR / "evaluation_rl1.json"))
+    ev = json.load(open(RL1_RESULTS_DIR / f"evaluation_{run_id}.json"))
     log = [json.loads(l) for l in open(run_dir / "train_log.jsonl")]
 
     # --- training curves ---
@@ -43,9 +43,9 @@ def main(run_id: str):
             ax.legend(fontsize=7)
         ax.set_title(title, fontsize=10)
         ax.set_xlabel("step")
-    fig.suptitle(f"RL 1 training ({run_id})", fontsize=12)
+    fig.suptitle(f"RL training ({run_id})", fontsize=12)
     fig.tight_layout()
-    fig.savefig(RL1_RESULTS_DIR / "rl1_training_curves.png", dpi=150)
+    fig.savefig(RL1_RESULTS_DIR / f"rl_{run_id}_training_curves.png", dpi=150)
     plt.close(fig)
 
     # --- tier abstention: trained vs P3 ---
@@ -64,7 +64,7 @@ def main(run_id: str):
         ax.text(i - 0.18, a + 0.01, f"{a:.2f}", ha="center", fontsize=8)
         ax.text(i + 0.18, b + 0.01, f"{b:.2f}", ha="center", fontsize=8)
     fig.tight_layout()
-    fig.savefig(RL1_RESULTS_DIR / "rl1_tier_abstention.png", dpi=150)
+    fig.savefig(RL1_RESULTS_DIR / f"rl_{run_id}_tier_abstention.png", dpi=150)
     plt.close(fig)
 
     # --- pool abstention ---
@@ -80,7 +80,7 @@ def main(run_id: str):
     ax.set_title("Abstention by pool (shortcut check)")
     ax.legend()
     fig.tight_layout()
-    fig.savefig(RL1_RESULTS_DIR / "rl1_pool_abstention.png", dpi=150)
+    fig.savefig(RL1_RESULTS_DIR / f"rl_{run_id}_pool_abstention.png", dpi=150)
     plt.close(fig)
     print(f"[plots] wrote 3 figures -> {RL1_RESULTS_DIR}")
 
