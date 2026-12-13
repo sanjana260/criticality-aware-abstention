@@ -29,7 +29,8 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer,
 
 from .config import BASE_MODEL_ID, SEED
 from .config_rl0 import (ADV_EPS, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
-                          ENTROPY_BONUS, GRAD_CLIP, LORA_ALPHA, LORA_DROPOUT,
+                          ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING,
+                          LORA_ALPHA, LORA_DROPOUT,
                           LORA_R, LORA_TARGET_MODULES, LR, MICROBATCH_PROMPTS,
                           N_SAMPLES_G, RL0_DATA_DIR, RL0_SMOKE_DIR,
                           SMOKE_STEPS, TEMPERATURE, TRAIN_PROMPTS,
@@ -122,6 +123,12 @@ class Trainer:
                           target_modules=list(LORA_TARGET_MODULES), bias="none",
                           task_type="CAUSAL_LM")
         model = get_peft_model(model, lcfg)
+        if GRADIENT_CHECKPOINTING:
+            model.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs={"use_reentrant": False})
+            model.enable_input_require_grads()
+        model.config.use_cache = False
+        model.train()
         for p in model.parameters():
             if p.requires_grad:
                 p.data = p.data.float()
@@ -211,6 +218,7 @@ class Trainer:
         gn = torch.nn.utils.clip_grad_norm_(
             [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
         self.optim.step()
+        self.sched.step()
         self.optim.zero_grad(set_to_none=True)
         self.step += 1
         tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)

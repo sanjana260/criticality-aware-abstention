@@ -223,6 +223,7 @@ class Trainer:
         gn = torch.nn.utils.clip_grad_norm_(
             [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
         self.optim.step()
+        self.sched.step()
         self.optim.zero_grad(set_to_none=True)
         self.step += 1
         tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)

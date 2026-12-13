@@ -43,12 +43,13 @@ REWARD_CORRECT = 1.0
 REWARD_WRONG = -1.0    # fixed; no criticality scaling
 REWARD_ABSTAIN = 0.0   # IDK is neutral; no omission penalty
 
-# --- Training hyperparameters: identical to arm C ---
-N_SAMPLES_G = 8
+# --- Training hyperparameters: identical to arm C (synced 2026-12-13 amendment) ---
+N_SAMPLES_G = 16         # raised from 8 to match arm C (G16 contingency activated)
 TEMPERATURE = 1.0
 BATCH_PROMPTS = 48
-EPOCHS = 5
+EPOCHS = 10              # raised from 5 to match arm C
 MICROBATCH_PROMPTS = 4   # reduced at M4 veto: OOM on L40S 44GB even with 8×8 samples
+GRADIENT_CHECKPOINTING = True
 LORA_R = 16
 LORA_ALPHA = 32
 LORA_DROPOUT = 0.0
@@ -84,7 +85,8 @@ def config_hash() -> str:
         },
         "training": {
             "g": N_SAMPLES_G, "temperature": TEMPERATURE, "batch": BATCH_PROMPTS,
-            "epochs": EPOCHS, "microbatch": MICROBATCH_PROMPTS, "lora_r": LORA_R,
+            "epochs": EPOCHS, "microbatch": MICROBATCH_PROMPTS,
+            "gradient_checkpointing": GRADIENT_CHECKPOINTING, "lora_r": LORA_R,
             "lora_alpha": LORA_ALPHA, "lora_dropout": LORA_DROPOUT,
             "target_modules": sorted(LORA_TARGET_MODULES), "lr": LR,
             "warmup": WARMUP_STEPS, "adv_eps": ADV_EPS, "grad_clip": GRAD_CLIP,
