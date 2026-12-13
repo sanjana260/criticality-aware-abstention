@@ -27,6 +27,7 @@ Usage:
   python3 -m critab.train_grpo_rl1 --run-dir data/exp_rl1_smoke/smoke1 --smoke
   python3 -m critab.train_grpo_rl1 --resume data/exp_rl1/armc_seed0
 """
+from __future__ import annotations  # PEP 604 unions on py<=3.9
 import argparse
 import json
 import os

@@ -14,6 +14,7 @@ Differences from confidence.run_pool (deliberate):
 No isotonic calibration anywhere downstream: calib is RL training data now
 (leakage); raw probabilities only.
 """
+from __future__ import annotations  # PEP 604 unions on py<=3.9
 import json
 import time
 from pathlib import Path

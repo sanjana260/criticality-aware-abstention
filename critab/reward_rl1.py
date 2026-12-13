@@ -13,6 +13,7 @@ Properties worth remembering:
   reward of abstaining beats answering on ALL tiers; the headline claim of RL 1
   is therefore the tier SLOPE of abstention, not the level.
 """
+from __future__ import annotations  # PEP 604 unions on py<=3.9
 from .config_rl1 import ADV_EPS, LAMBDA_COM, LAMBDA_OM, REWARD_CORRECT
 
 

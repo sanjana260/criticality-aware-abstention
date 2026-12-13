@@ -6,6 +6,7 @@ tokens give per-option probabilities (softmax over candidates).
 Also saves the last-layer hidden state at that position (for the
 fast-follow probe) and correctness vs gold.
 """
+from __future__ import annotations  # PEP 604 unions on py<=3.9
 import json
 import math
 import time
