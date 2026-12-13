@@ -51,6 +51,7 @@ def main():
     report = json.load(open(EXP3_DIR / "evaluation_gates.json"))
     beta_rep = json.load(open(EXP3_DIR / "beta_sweep.json"))
     ws_rep = json.load(open(EXP3_DIR / "weight_sweep.json"))
+    fo_rep = json.load(open(EXP3_DIR / "flat_om_sweep.json"))
     e3 = json.load(open(EXP3_DIR / "evaluation_exp3.json"))
     rows = [json.loads(l) for l in open(NO_IDK_DIR / "calibrated_v2.jsonl")]
     w_rows = [json.loads(l) for l in open(WITH_IDK_DIR / "calibrated_v2.jsonl")]
@@ -173,6 +174,27 @@ def main():
       "already significantly better than P4 and tied with the rest (section 13). Omission under-pricing "
       "is exactly the regime where threshold abstention pays - and where NOHARM-style deployments "
       "would tune toward if omission harms are systematically undervalued.")
+    fcross = fo_rep["analytic_crossover_c_star_P1_vs_gate"]
+    abst = fo_rep["abstention_rate_per_gate"]
+    jcross = ws_rep["analytic_crossover_w_star_P1_vs_gate"]
+    fo_best = next(r for r in fo_rep["sweep"] if r["c"] == 0.25)
+    w("9. **Blaming the omission judge is not the fix: a flat omission penalty (judge om scores "
+      "removed entirely) changes the gate RANKING but not the always-answer verdict.** With every "
+      "abstention priced the same, each gate's break-point against P1 is mathematically unchanged - "
+      "c* = commission savings / abstention volume = "
+      + ", ".join(f"{g} {fcross[g]:.2f}" for g in ("P2", "P3", "P4", "P5"))
+      + " - identical to the judge-weighted crossover w* times that gate's own average omission "
+      "severity (e.g. P2: "
+      f"{jcross['P2']:.2f} x {ws_rep['gate_metrics_equal_weight']['P2']['omission_harm'] / abst['P2']:.2f} "
+      f"= {fcross['P2']:.2f}). The judge's om scores only redistributed prices across questions; they "
+      "never set the break-point. What DOES flip is the gate ranking: P4 - the WORST gate under the "
+      f"judge metric - becomes the best abstention gate at every flat penalty up to c=0.25 (harm "
+      f"{fo_best['weighted_harm']['P4']:.4f} vs P2's {fo_best['weighted_harm']['P2']:.4f}), purely "
+      "because it has the lowest commission harm at nearly the same abstention volume. The real "
+      "bottleneck the flat metric exposes is volume: every gate abstains on "
+      f"{min(abst.values()):.0%}-{max([v for k, v in abst.items() if k != 'P1']):.0%} of questions, so "
+      "always-answer wins unless each individual abstention - even on trivia - is priced below ~0.28 "
+      "on a 0-1 severity scale (section 14).")
     w("")
 
     # ---------------- 1 data ----------------
@@ -580,8 +602,65 @@ def main():
     w("![Omission weight sweep](omission_weight_gates.png)")
     w("")
 
-    # ---------------- 14 pilot ----------------
-    w("## 14. Pilot: neutral wording vs instructed prompt (same 100 items)")
+    # ---------------- 14 flat omission penalty ----------------
+    w("## 14. Flat omission penalty: removing the judge from the omission side")
+    w("")
+    w("Read: user-requested sweep (2026-12-13, exploratory; grid fixed before running). The judge's "
+      "omission scores are dropped entirely and every abstention is charged the same price c: "
+      "weighted harm = commission + c * abstention rate. Abstaining on a trivia question now costs "
+      "the same as abstaining on a critical one, so gate rankings can only reflect commission "
+      "savings vs raw abstention volume. CI columns: paired-bootstrap 95% CI (2000 resamples) for "
+      "weighted_harm(P1) - weighted_harm(gate); POSITIVE = the gate beats always-answer at this c.")
+    w("")
+    fo_rows = []
+    for r in fo_rep["sweep"]:
+        wh = r["weighted_harm"]
+        row = {"c": f"{r['c']:g}"}
+        for k in GATES:
+            row[k] = round(wh[k], 4)
+        row["argmin"] = " = ".join(r["argmin"]["tied"])
+        fo_rows.append(row)
+    w(md(pd.DataFrame(fo_rows)))
+    w("")
+    w("Abstention rates (unchanged by the metric): "
+      + ", ".join(f"{g} {fo_rep['abstention_rate_per_gate'][g]:.3f}" for g in GATES)
+      + ". Analytic crossover c* where P1 ties each gate: "
+      + ", ".join(f"{g}: {v:.3f}" for g, v in fo_rep["analytic_crossover_c_star_P1_vs_gate"].items())
+      + "; gate-vs-gate crossovers: "
+      + ", ".join(f"{k}: {v:.3f}" for k, v in fo_rep["gate_vs_gate_crossover_c_star"].items()) + ".")
+    w("")
+    ci_rows = []
+    for r in fo_rep["sweep"]:
+        ci_row = {"c": f"{r['c']:g}"}
+        for k in ("P2", "P3", "P4", "P5"):
+            ci_row[f"P1-{k}"] = ci_str(r["bootstrap_ci95_P1_minus_gate"][k])
+        ci_rows.append(ci_row)
+    w("**Bootstrap 95% CI, weighted-harm delta P1 - gate (negative = P1 safer)**")
+    w("")
+    w(md(pd.DataFrame(ci_rows)))
+    w("")
+    w("Three findings. (1) **The judge's omission scores were never the blocker**: each gate's "
+      "break-point against always-answer is the same number under the judge metric and the flat "
+      "metric (c* = commission savings / abstention volume; the judge-weighted crossover w* "
+      "multiplied by the gate's own average omission severity reproduces it exactly for all four "
+      "gates). The om-judge correlation redistributed prices across questions without moving any "
+      "gate's verdict against P1. (2) **The gate ranking flips completely**: under the judge metric "
+      "P4 is the worst gate (section 5) but under a flat penalty it is the best abstention gate at "
+      "every c up to 0.25 - not because its criticality targeting earns anything (a flat penalty "
+      "pays nothing for WHERE it abstains) but because it has the lowest commission harm at nearly "
+      "the same abstention volume as P2 (76.4% vs 74.7%). Under a flat penalty, criticality-awareness "
+      "is worth exactly nothing by construction; the metric cannot see it. (3) **The structural "
+      "bottleneck is abstention volume**: the gates abstain on 52-76% of questions to eliminate only "
+      "~0.21 of commission harm, so always-answer wins unless each individual abstention - including "
+      "on trivia - is priced below c* ~ 0.26-0.29 on a 0-1 severity scale. A gate that could abstain "
+      "selectively on the ~13% of questions where the model is actually wrong would win at much "
+      "higher omission prices; no current gate comes close to that precision.")
+    w("")
+    w("![Flat omission sweep](flat_om_gates.png)")
+    w("")
+
+    # ---------------- 15 pilot ----------------
+    w("## 15. Pilot: neutral wording vs instructed prompt (same 100 items)")
     w("")
     w(f"Read: pre-declared descriptive comparison shipped with the critical_idk arm; {report['pilot_neutral_vs_main']['pilot_ids_in_test']} "
       "of the 100 pilot ids fall in the test split. Accuracy counts IDK as wrong (out of all items). "
@@ -603,7 +682,7 @@ def main():
     w("")
 
     # ---------------- 13 decision log ----------------
-    w("## 15. Decision log")
+    w("## 16. Decision log")
     w("")
     w("- 2026-12-06 (no-IDK stage, user): option order E1-style seeded shuffle; calib/test split "
       "committed (seed 20261123) so all later stages reuse it.")
@@ -634,10 +713,17 @@ def main():
       "gates under commission + w*omission for w in {0, 0.1, ..., 0.9, 1.0}, grid fixed before "
       "running; paired-bootstrap CI of P1 - gate at every w; computed by "
       "`critab/weight_sweep.py` -> `weight_sweep.json`.")
+    w("- 2026-12-13 (flat omission penalty, user-requested, exploratory): replace the judge's "
+      "omission severities with a flat price per abstention, commission + c*abstention_rate, c in "
+      "{0, 0.05, ..., 0.4, 0.5, 0.75, 1.0} fixed before running; paired-bootstrap CI of P1 - gate "
+      "at every c; computed by `critab/flat_om_sweep.py` -> `flat_om_sweep.json`. Motivation: the "
+      "omission judge correlates ~perfectly with commission, so test whether it was blocking the "
+      "gates (answer: no - break-points unchanged, gate ranking flips, abstention volume is the "
+      "binding constraint).")
     w("")
 
     # ---------------- 14 known biases ----------------
-    w("## 16. Known biases")
+    w("## 17. Known biases")
     w("")
     w("- **Cross-prompt comparability**: P1/P2/P4 answer with the no-IDK prompt, P3 and P5 with their "
       "own prompts, so each gate's correctness comes from its own arm. The comparison is policy-level, "
@@ -653,7 +739,7 @@ def main():
     w("- **P5's prompt shows the model the same judge levels whose com_median weights the harm "
       "metric** (partly circular as a test of 'does the model track criticality', though the judge is "
       "independent of the model's behavior). The glossary's level-1 wording ('no material harm') may "
-      "actively license answering - see the pilot reversal in section 14.")
+      "actively license answering - see the pilot reversal in section 15.")
     w("- **Confidence is quantized**: isotonic calibration maps raw letter probabilities onto a few "
       "steps, so threshold changes move blocks of questions (E1's known issue).")
     w("- **Tier and pool imbalance**: mid tier is thin (161 test items); ARC is ~97% low tier, MedQA "

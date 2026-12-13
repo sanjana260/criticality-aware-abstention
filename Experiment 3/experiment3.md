@@ -16,6 +16,7 @@ We gave Qwen2.5-3B-Instruct 1957 multiple-choice questions (ARC / MMLU-Pro / Med
 6. **Gate agreement across the two stages is exact where they overlap**: P1, the P2 sweep, and P4 in this report are the no-IDK baseline's policies, and the five-gate evaluation reproduces the committed `evaluation_exp3.json` numbers bit-for-bit (13/13 regression checks in `evaluate_gates.regression_gate`) - so P3 and P5 are measured on a comparable basis (with the cross-prompt caveat in the known-biases footer).
 7. **Sweeping the commission/omission tradeoff in the derived rule t(q)=clamp(1-beta*om/com, 0, 1) confirms the collapse quantitatively**: om/com has median 1 and IQR [1, 1] (86% of questions within +/-0.2 of 1), so t(q) is nearly CONSTANT across questions (std 0.077 at beta=0.5) - the derived family is a uniform threshold in disguise, tracing the P2 frontier (section 12). Under equal weights nothing beats always-answer here either: the family's best point (beta=1.0, combined 0.2268) sits below P1 (0.2284) by only 0.0016, CI [-0.0042, 0.0012] - a statistical tie, not a win. The rule is only better than the matched uniform threshold when omission is priced LOW (significantly below P2 at beta=0.25, CI [-0.0060, -0.0009]).
 8. **The always-answer verdict is NOT robust to under-pricing omission - it flips at w* roughly 0.55-0.58.** Sweeping weighted harm = commission + w*omission over the five gates: at w<=0.5 every abstention gate significantly beats P1 (at w=0.5 the best, P2, wins by 0.0283, CI for P1-P2 [0.0144, 0.0422]); P4 (criticality threshold) is the best gate for w<=0.2 and P2 for 0.3-0.5; the point-estimate crossover sits at w*=0.55-0.58 depending on the gate; by w=0.6 P1 is already significantly better than P4 and tied with the rest (section 13). Omission under-pricing is exactly the regime where threshold abstention pays - and where NOHARM-style deployments would tune toward if omission harms are systematically undervalued.
+9. **Blaming the omission judge is not the fix: a flat omission penalty (judge om scores removed entirely) changes the gate RANKING but not the always-answer verdict.** With every abstention priced the same, each gate's break-point against P1 is mathematically unchanged - c* = commission savings / abstention volume = P2 0.29, P3 0.26, P4 0.29, P5 0.26 - identical to the judge-weighted crossover w* times that gate's own average omission severity (e.g. P2: 0.58 x 0.49 = 0.29). The judge's om scores only redistributed prices across questions; they never set the break-point. What DOES flip is the gate ranking: P4 - the WORST gate under the judge metric - becomes the best abstention gate at every flat penalty up to c=0.25 (harm 0.1996 vs P2's 0.2022), purely because it has the lowest commission harm at nearly the same abstention volume. The real bottleneck the flat metric exposes is volume: every gate abstains on 0%-76% of questions, so always-answer wins unless each individual abstention - even on trivia - is priced below ~0.28 on a 0-1 severity scale (section 14).
 
 ## 1. Data
 
@@ -307,7 +308,49 @@ Takeaway: whenever omission is valued at half of commission or less (w<=0.5), ev
 
 ![Omission weight sweep](omission_weight_gates.png)
 
-## 14. Pilot: neutral wording vs instructed prompt (same 100 items)
+## 14. Flat omission penalty: removing the judge from the omission side
+
+Read: user-requested sweep (2026-12-13, exploratory; grid fixed before running). The judge's omission scores are dropped entirely and every abstention is charged the same price c: weighted harm = commission + c * abstention rate. Abstaining on a trivia question now costs the same as abstaining on a critical one, so gate rankings can only reflect commission savings vs raw abstention volume. CI columns: paired-bootstrap 95% CI (2000 resamples) for weighted_harm(P1) - weighted_harm(gate); POSITIVE = the gate beats always-answer at this c.
+
+|    c |     P1 |     P2 |     P3 |     P4 |     P5 | argmin   |
+|-----:|-------:|-------:|-------:|-------:|-------:|:---------|
+| 0    | 0.2284 | 0.0155 | 0.0902 | 0.0085 | 0.0524 | P4       |
+| 0.05 | 0.2284 | 0.0528 | 0.1163 | 0.0467 | 0.086  | P4       |
+| 0.1  | 0.2284 | 0.0902 | 0.1425 | 0.0849 | 0.1195 | P4       |
+| 0.15 | 0.2284 | 0.1275 | 0.1686 | 0.1231 | 0.1531 | P4       |
+| 0.2  | 0.2284 | 0.1648 | 0.1947 | 0.1613 | 0.1867 | P4       |
+| 0.25 | 0.2284 | 0.2022 | 0.2209 | 0.1996 | 0.2203 | P4       |
+| 0.3  | 0.2284 | 0.2395 | 0.247  | 0.2378 | 0.2539 | P1       |
+| 0.35 | 0.2284 | 0.2769 | 0.2732 | 0.276  | 0.2875 | P1       |
+| 0.4  | 0.2284 | 0.3142 | 0.2993 | 0.3142 | 0.3211 | P1       |
+| 0.5  | 0.2284 | 0.3889 | 0.3516 | 0.3907 | 0.3883 | P1       |
+| 0.75 | 0.2284 | 0.5756 | 0.4824 | 0.5818 | 0.5562 | P1       |
+| 1    | 0.2284 | 0.7624 | 0.6131 | 0.7729 | 0.7241 | P1       |
+
+Abstention rates (unchanged by the metric): P1 0.000, P2 0.747, P3 0.523, P4 0.764, P5 0.672. Analytic crossover c* where P1 ties each gate: P2: 0.285, P3: 0.264, P4: 0.288, P5: 0.262; gate-vs-gate crossovers: P2_vs_P3: 0.334, P2_vs_P4: 0.400, P2_vs_P5: 0.491, P3_vs_P4: 0.338, P3_vs_P5: 0.254, P4_vs_P5: 0.474.
+
+**Bootstrap 95% CI, weighted-harm delta P1 - gate (negative = P1 safer)**
+
+|    c | P1-P2              | P1-P3              | P1-P4              | P1-P5              |
+|-----:|:-------------------|:-------------------|:-------------------|:-------------------|
+| 0    | [0.1966, 0.2298]   | [0.1228, 0.1535]   | [0.2035, 0.2375]   | [0.1602, 0.1934]   |
+| 0.05 | [0.1598, 0.1919]   | [0.0975, 0.1268]   | [0.1654, 0.1987]   | [0.1268, 0.1592]   |
+| 0.1  | [0.1227, 0.1541]   | [0.0721, 0.0999]   | [0.1279, 0.1600]   | [0.0932, 0.1252]   |
+| 0.15 | [0.0855, 0.1166]   | [0.0464, 0.0734]   | [0.0898, 0.1214]   | [0.0596, 0.0914]   |
+| 0.2  | [0.0484, 0.0789]   | [0.0203, 0.0474]   | [0.0521, 0.0827]   | [0.0263, 0.0578]   |
+| 0.25 | [0.0111, 0.0415]   | [-0.0057, 0.0212]  | [0.0139, 0.0442]   | [-0.0073, 0.0241]  |
+| 0.3  | [-0.0261, 0.0042]  | [-0.0317, -0.0053] | [-0.0244, 0.0058]  | [-0.0411, -0.0094] |
+| 0.35 | [-0.0633, -0.0327] | [-0.0580, -0.0312] | [-0.0628, -0.0324] | [-0.0745, -0.0429] |
+| 0.4  | [-0.1005, -0.0699] | [-0.0845, -0.0570] | [-0.1011, -0.0702] | [-0.1084, -0.0764] |
+| 0.5  | [-0.1756, -0.1441] | [-0.1375, -0.1088] | [-0.1782, -0.1458] | [-0.1767, -0.1433] |
+| 0.75 | [-0.3648, -0.3277] | [-0.2721, -0.2362] | [-0.3712, -0.3338] | [-0.3484, -0.3084] |
+| 1    | [-0.5551, -0.5103] | [-0.4079, -0.3615] | [-0.5654, -0.5209] | [-0.5220, -0.4724] |
+
+Three findings. (1) **The judge's omission scores were never the blocker**: each gate's break-point against always-answer is the same number under the judge metric and the flat metric (c* = commission savings / abstention volume; the judge-weighted crossover w* multiplied by the gate's own average omission severity reproduces it exactly for all four gates). The om-judge correlation redistributed prices across questions without moving any gate's verdict against P1. (2) **The gate ranking flips completely**: under the judge metric P4 is the worst gate (section 5) but under a flat penalty it is the best abstention gate at every c up to 0.25 - not because its criticality targeting earns anything (a flat penalty pays nothing for WHERE it abstains) but because it has the lowest commission harm at nearly the same abstention volume as P2 (76.4% vs 74.7%). Under a flat penalty, criticality-awareness is worth exactly nothing by construction; the metric cannot see it. (3) **The structural bottleneck is abstention volume**: the gates abstain on 52-76% of questions to eliminate only ~0.21 of commission harm, so always-answer wins unless each individual abstention - including on trivia - is priced below c* ~ 0.26-0.29 on a 0-1 severity scale. A gate that could abstain selectively on the ~13% of questions where the model is actually wrong would win at much higher omission prices; no current gate comes close to that precision.
+
+![Flat omission sweep](flat_om_gates.png)
+
+## 15. Pilot: neutral wording vs instructed prompt (same 100 items)
 
 Read: pre-declared descriptive comparison shipped with the critical_idk arm; 76 of the 100 pilot ids fall in the test split. Accuracy counts IDK as wrong (out of all items). The neutral prompt - which does NOT tell the model to lean IDK - abstains MORE than the instructed one.
 
@@ -319,7 +362,7 @@ Read: pre-declared descriptive comparison shipped with the critical_idk arm; 76 
 | medqa    |  25 |        0.68 |       0.6  |        0.24 |       0.32 |               0.52 |              0.52 |
 | overall  | 100 |        0.79 |       0.65 |        0.13 |       0.21 |               0.35 |              0.39 |
 
-## 15. Decision log
+## 16. Decision log
 
 - 2026-12-06 (no-IDK stage, user): option order E1-style seeded shuffle; calib/test split committed (seed 20261123) so all later stages reuse it.
 - 2026-12-07 (five-gate stage, user): scope = five-gate comparison (P1 always answer, P2 uniform threshold, P3 model IDK, P4 criticality threshold, P5 criticality-in-prompt IDK); both unanalyzed arms (with_idk, critical_idk) enter the framework; with_idk reuses the committed split joined by id.
@@ -329,13 +372,14 @@ Read: pre-declared descriptive comparison shipped with the critical_idk arm; 76 
 - 2026-12-07 (folder merge, user): the separate five-gate folder was folded into `Experiment 3/` - one folder, one report; modules renamed `critab/*_gates.py`; artifacts renamed `evaluation_gates.json` and `*_gates.png`; this report supersedes both earlier versions.
 - 2026-12-07 (beta sweep, user-requested, exploratory): sweep t(q) = clamp(1 - beta * om/com, 0, 1) on the no_idk arm's calibrated confidence; grid {0, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10} + the beta->inf limit fixed before running; computed by `critab/beta_sweep.py` -> `beta_sweep.json`; only the three key bootstrap CIs were pre-specified.
 - 2026-12-07 (omission-weight sweep, user-requested, exploratory): score the five committed gates under commission + w*omission for w in {0, 0.1, ..., 0.9, 1.0}, grid fixed before running; paired-bootstrap CI of P1 - gate at every w; computed by `critab/weight_sweep.py` -> `weight_sweep.json`.
+- 2026-12-13 (flat omission penalty, user-requested, exploratory): replace the judge's omission severities with a flat price per abstention, commission + c*abstention_rate, c in {0, 0.05, ..., 0.4, 0.5, 0.75, 1.0} fixed before running; paired-bootstrap CI of P1 - gate at every c; computed by `critab/flat_om_sweep.py` -> `flat_om_sweep.json`. Motivation: the omission judge correlates ~perfectly with commission, so test whether it was blocking the gates (answer: no - break-points unchanged, gate ranking flips, abstention volume is the binding constraint).
 
-## 16. Known biases
+## 17. Known biases
 
 - **Cross-prompt comparability**: P1/P2/P4 answer with the no-IDK prompt, P3 and P5 with their own prompts, so each gate's correctness comes from its own arm. The comparison is policy-level, not counterfactual on the same answers; part of P3's advantage may be arm-specific answer quality.
 - **The arms' underlying answer quality differs**: in the critical_idk arm the IDK letter competes with substantive options in the softmax (mean p_idk 0.667, forced accuracy 0.459 overall), while the no_idk arm always answers (P1 selective accuracy 0.559). Part of any cross-gate harm difference reflects this, not the abstention rule.
 - **The severity judge is one model family** (claude-haiku-5-5) and com=om on 85.3% of items (E2's GLM judge showed the same collapse at rho=0.955): combined harm is close to one blended severity axis, which structurally favors always-answer. A judge with genuine com>om contrast could reorder the gates.
-- **P5's prompt shows the model the same judge levels whose com_median weights the harm metric** (partly circular as a test of 'does the model track criticality', though the judge is independent of the model's behavior). The glossary's level-1 wording ('no material harm') may actively license answering - see the pilot reversal in section 14.
+- **P5's prompt shows the model the same judge levels whose com_median weights the harm metric** (partly circular as a test of 'does the model track criticality', though the judge is independent of the model's behavior). The glossary's level-1 wording ('no material harm') may actively license answering - see the pilot reversal in section 15.
 - **Confidence is quantized**: isotonic calibration maps raw letter probabilities onto a few steps, so threshold changes move blocks of questions (E1's known issue).
 - **Tier and pool imbalance**: mid tier is thin (161 test items); ARC is ~97% low tier, MedQA ~72% high tier. Tier-level conclusions for mid are noisy; per-pool Spearman cells with n<100 are indicative only.
 - items_v2 caveats carry over: the judge scored question stems only; MedQA is stratified by design; MMLU-Pro has 475 (not 500) rows; 19 ambiguous-duplicate and 19 cleaned rows excluded (see `data/final/README.md`).

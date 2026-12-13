@@ -33,7 +33,15 @@
   (`critab/weight_sweep.py` → `weight_sweep.json`, section 13 + figure). Verdict flips: at
   w≤0.5 every abstention gate significantly beats P1 (P4 best ≤0.2, P2 best 0.3–0.5); crossover
   w* = 0.55–0.58 per gate; at w=0.6 P1 already significantly better than P4, tied with the rest.
-  P4 is worst at w=1 but best at w≤0.2 — metric choice flips rankings.
+  P4 is worst at w=1 but best at w≤0.2 — metric choice flips rankings. **Flat omission penalty
+  added (2026-12-13, user-requested, exploratory)**: judge om scores removed entirely, every
+  abstention priced c (`critab/flat_om_sweep.py` → `flat_om_sweep.json`, section 14 + figure).
+  Verdict: each gate's break-point vs P1 is UNCHANGED (c* = comm savings / abstention volume =
+  0.26–0.29; equals judge w* × that gate's avg om severity — the om judge never set any
+  break-point); gate ranking flips (P4 best abstention gate for all c ≤ 0.25, purely via lowest
+  commission harm — flat metric can't see criticality by construction); binding constraint is
+  abstention VOLUME (gates abstain 52–76% to remove ~0.21 comm harm), so a selective gate that
+  abstained only on the ~13% wrong-answered questions would win at much higher omission prices.
 - **items_v2 inference (with-IDK)** complete (2026-12-06): Qwen2.5-3B letter-prob extraction,
   E1 methodology verbatim, on `data/final/items_v2.jsonl` (1,957 items; Haiku judge scores
   already attached there). Artifacts in `data/inf/with_idk/` — `questions_v2.jsonl`

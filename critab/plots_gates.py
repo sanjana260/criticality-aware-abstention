@@ -238,6 +238,29 @@ def plot_weight_sweep():
     print("saved omission_weight_gates.png")
 
 
+def plot_flat_om_sweep():
+    """Weighted harm commission + c*abstention_rate vs flat omission penalty c, P1-P5."""
+    rep = json.load(open(EXP4_DIR / "flat_om_sweep.json"))
+    cs = [r["c"] for r in rep["sweep"]]
+
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    for g in GATES:
+        vals = [r["weighted_harm"][g] for r in rep["sweep"]]
+        ax.plot(cs, vals, "o-", color=GATE_COLORS[g], label=GATE_LABELS[g])
+    cross = rep["analytic_crossover_c_star_P1_vs_gate"]
+    lo, hi = min(cross.values()), max(cross.values())
+    ax.axvspan(lo, hi, color="#999999", alpha=0.2,
+               label=f"P1 crossover band c*=[{lo:.2f}, {hi:.2f}]")
+    ax.set_xlabel("Flat omission penalty c  (every abstention costs the same)")
+    ax.set_ylabel("Weighted harm = commission + c * abstention rate")
+    ax.set_title("P1-P5 with a flat omission penalty (judge om scores removed)")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(EXP4_DIR / "flat_om_gates.png", dpi=150)
+    plt.close(fig)
+    print("saved flat_om_gates.png")
+
+
 def main():
     report = json.load(open(EXP4_DIR / "evaluation_gates.json"))
     plot_reliability()
@@ -247,6 +270,7 @@ def main():
     plot_idk_uplift(report)
     plot_beta_sweep()
     plot_weight_sweep()
+    plot_flat_om_sweep()
 
 
 if __name__ == "__main__":
