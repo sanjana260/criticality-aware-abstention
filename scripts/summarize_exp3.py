@@ -51,6 +51,7 @@ def main():
     report = json.load(open(EXP3_DIR / "evaluation_gates.json"))
     ws_rep = json.load(open(EXP3_DIR / "weight_sweep.json"))
     fo_rep = json.load(open(EXP3_DIR / "flat_om_sweep.json"))
+    probe_rep = json.load(open(EXP3_DIR / "probe_gate.json"))
     e3 = json.load(open(EXP3_DIR / "evaluation_exp3.json"))
     rows = [json.loads(l) for l in open(NO_IDK_DIR / "calibrated_v2.jsonl")]
     w_rows = [json.loads(l) for l in open(WITH_IDK_DIR / "calibrated_v2.jsonl")]
@@ -274,6 +275,40 @@ def main():
     w("![Reliability, no_idk arm](reliability_exp3.png)")
     w("")
     w("![Reliability, with_idk arm](reliability_gates.png)")
+    w("")
+    w("**Is the signal exhausted? Hidden-state probe (added 2026-12-13)**")
+    w("")
+    pg = probe_rep
+    a = pg["auroc_test"]
+    gm = pg["gate_at_matched_coverage"]
+    p2 = pg["P2_reference"]["P2"]
+    ci = pg["bootstrap_ci95_combined_P2_minus_probe"]
+    w(f"Read: user asked whether the confidence signal itself is the bottleneck. A probe "
+      f"(L2 logistic on the no_idk arm's last-layer hidden states, {pg['n_test']}-row test split, "
+      "trained on the calib split only, C by 5-fold calib CV) was compared against letter-probability "
+      "confidence, then used as a gate at matched coverage. All numbers from `probe_gate.json`.")
+    w("")
+    w(md(pd.DataFrame([
+        {"signal": "letter-probability confidence (conf_cal)", "test AUROC": round(a["conf_cal"], 3)},
+        {"signal": "hidden-state probe", "test AUROC": round(a["probe"], 3)},
+        {"signal": "joint probe + conf", "test AUROC": round(a["joint_probe_plus_conf"], 3)},
+    ])))
+    w("")
+    w(f"The probe extracts no correctness information beyond the letter probabilities (slightly "
+      f"lower AUROC, and the joint model does not improve on conf alone). As a gate it is "
+      f"significantly WORSE than P2 at matched coverage: abstention "
+      f"{gm['abstention_rate']:.3f}, selective accuracy {gm['selective_accuracy']:.3f}, combined "
+      f"harm {gm['combined_harm']:.4f} vs P2's {p2['combined_harm']:.4f}; CI for P2 - probe "
+      f"{ci_str(ci)} (positive = probe worse). Its one advantage is smoothness "
+      f"({pg['score_quantization']['probe_distinct_at_3dp']} distinct scores vs "
+      f"{pg['score_quantization']['conf_distinct']} for conf_cal), but ranking is what a gate "
+      "needs, and the ranking is no better. Notably the probe gate IS stakes-tilted (abstention "
+      f"{pg['tier_abstention_probe_gate']['low']['abstention']:.2f} low / "
+      f"{pg['tier_abstention_probe_gate']['high']['abstention']:.2f} high), so hidden states encode "
+      "domain criticality - just no extra correctness signal. Per the saturation ladder (1D signal "
+      "fails, learned joint function fails), the single-pass signal family is exhausted at AUROC "
+      "~0.75: the remaining rungs add new information (self-consistency sampling, stronger model, "
+      "CoT) rather than re-reading the same forward pass.")
     w("")
 
     # ---------------- 5 main comparison ----------------
@@ -651,6 +686,10 @@ def main():
       "omission judge correlates ~perfectly with commission, so test whether it was blocking the "
       "gates (answer: no - break-points unchanged, gate ranking flips, abstention volume is the "
       "binding constraint).")
+    w("- 2026-12-13 (hidden-state probe, user-requested, exploratory): L2 logistic probe on the "
+      "no_idk arm's last-layer hidden states, calib-split training only, C by 5-fold calib CV; "
+      "saturation ladder declared before results (conf / probe / joint); computed by "
+      "`critab/probe_gate.py` -> `probe_gate.json`. Reported inside section 4.")
     w("")
 
     # ---------------- 16 known biases ----------------

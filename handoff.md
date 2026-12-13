@@ -43,6 +43,11 @@
   commission harm — flat metric can't see criticality by construction); binding constraint is
   abstention VOLUME (gates abstain 52–76% to remove ~0.21 comm harm), so a selective gate that
   abstained only on the ~13% wrong-answered questions would win at much higher omission prices.
+  **Hidden-state probe folded into the report (2026-12-13)**: linear probe on no_idk last-layer
+  states, calib-only training, C by 5-fold CV — test AUROC conf 0.746 / probe 0.724 / joint 0.725;
+  probe gate at matched coverage significantly worse than P2 (0.4041 vs 0.3848, CI [0.0108, 0.0276]).
+  Single-pass signal family exhausted at AUROC ~0.75 (`critab/probe_gate.py` → `probe_gate.json`,
+  reported in section 4). Next signal rungs: self-consistency, stronger model, CoT.
 - **items_v2 inference (with-IDK)** complete (2026-12-06): Qwen2.5-3B letter-prob extraction,
   E1 methodology verbatim, on `data/final/items_v2.jsonl` (1,957 items; Haiku judge scores
   already attached there). Artifacts in `data/inf/with_idk/` — `questions_v2.jsonl`

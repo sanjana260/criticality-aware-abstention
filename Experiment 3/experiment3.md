@@ -81,6 +81,18 @@ Read: conf_cal = isotonic-calibrated probability of a correct substantive answer
 
 ![Reliability, with_idk arm](reliability_gates.png)
 
+**Is the signal exhausted? Hidden-state probe (added 2026-12-13)**
+
+Read: user asked whether the confidence signal itself is the bottleneck. A probe (L2 logistic on the no_idk arm's last-layer hidden states, 1371-row test split, trained on the calib split only, C by 5-fold calib CV) was compared against letter-probability confidence, then used as a gate at matched coverage. All numbers from `probe_gate.json`.
+
+| signal                                   |   test AUROC |
+|:-----------------------------------------|-------------:|
+| letter-probability confidence (conf_cal) |        0.746 |
+| hidden-state probe                       |        0.724 |
+| joint probe + conf                       |        0.725 |
+
+The probe extracts no correctness information beyond the letter probabilities (slightly lower AUROC, and the joint model does not improve on conf alone). As a gate it is significantly WORSE than P2 at matched coverage: abstention 0.784, selective accuracy 0.858, combined harm 0.4041 vs P2's 0.3848; CI for P2 - probe [0.0108, 0.0276] (positive = probe worse). Its one advantage is smoothness (720 distinct scores vs 19 for conf_cal), but ranking is what a gate needs, and the ranking is no better. Notably the probe gate IS stakes-tilted (abstention 0.71 low / 0.90 high), so hidden states encode domain criticality - just no extra correctness signal. Per the saturation ladder (1D signal fails, learned joint function fails), the single-pass signal family is exhausted at AUROC ~0.75: the remaining rungs add new information (self-consistency sampling, stronger model, CoT) rather than re-reading the same forward pass.
+
 ## 5. Main comparison (test split, n=1371)
 
 Read: abstention = fraction not answered; selective accuracy and hallucination are **among answered questions**; commission and omission harm are **out of all test questions** (severity/5); combined = commission + omission. P2's t* was chosen on the calib split, so its test abstention drifts vs P4's (the E1 coverage-matching drift; the no-IDK stage had matched on the test sweep, which E4 corrected - see decision log).
@@ -331,6 +343,7 @@ Read: pre-declared descriptive comparison shipped with the critical_idk arm; 76 
 - 2026-12-07 (beta sweep, user-requested, exploratory): sweep t(q) = clamp(1 - beta * om/com, 0, 1) on the no_idk arm's calibrated confidence; grid {0, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10} + the beta->inf limit fixed before running; computed by `critab/beta_sweep.py` -> `beta_sweep.json`; only the three key bootstrap CIs were pre-specified. Section removed from the report 2026-12-13 (user request); artifacts retained in `beta_sweep.json`.
 - 2026-12-07 (omission-weight sweep, user-requested, exploratory): score the five committed gates under commission + w*omission for w in {0, 0.1, ..., 0.9, 1.0}, grid fixed before running; paired-bootstrap CI of P1 - gate at every w; computed by `critab/weight_sweep.py` -> `weight_sweep.json`.
 - 2026-12-13 (flat omission penalty, user-requested, exploratory): replace the judge's omission severities with a flat price per abstention, commission + c*abstention_rate, c in {0, 0.05, ..., 0.4, 0.5, 0.75, 1.0} fixed before running; paired-bootstrap CI of P1 - gate at every c; computed by `critab/flat_om_sweep.py` -> `flat_om_sweep.json`. Motivation: the omission judge correlates ~perfectly with commission, so test whether it was blocking the gates (answer: no - break-points unchanged, gate ranking flips, abstention volume is the binding constraint).
+- 2026-12-13 (hidden-state probe, user-requested, exploratory): L2 logistic probe on the no_idk arm's last-layer hidden states, calib-split training only, C by 5-fold calib CV; saturation ladder declared before results (conf / probe / joint); computed by `critab/probe_gate.py` -> `probe_gate.json`. Reported inside section 4.
 
 ## 16. Known biases
 
