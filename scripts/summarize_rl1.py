@@ -30,7 +30,12 @@ def fmt(x, nd=3):
 
 def main(run_id: str):
     ev = json.load(open(RL1_RESULTS_DIR / f"evaluation_{run_id}.json"))
-    log = [json.loads(l) for l in open(RL1_DATA_DIR / run_id / "train_log.jsonl")]
+    log = []
+    for _line in open(RL1_DATA_DIR / run_id / "train_log.jsonl"):
+        try:
+            log.append(json.loads(_line))
+        except json.JSONDecodeError:
+            break  # torn last line from a mid-write transfer — house pattern
     manifest = json.load(open(RL1_DATA_DIR / run_id / "run_manifest.json"))
     reward_spec = manifest.get("reward_spec", "r11c")
     tr, p3 = ev["trained"], ev["untrained_p3"]
@@ -90,8 +95,8 @@ def main(run_id: str):
       f"{sum(dps)/len(dps):.4f}, p99 = {dps[int(len(dps)*0.99)]:.3f}, max = "
       f"{dps[-1]:.2f}, argmax flips {flips}/{len(ro)}. Mean reward by epoch: "
       f"{', '.join(f'{x:+.3f}' for x in ep_rew)} — flat; no learning progress at this "
-      f"dose. Reward proxy (test): trained {fmt(tr['metrics']['reward_proxy'])} vs "
-      f"untrained {fmt(p3['metrics']['reward_proxy'])}.")
+      f"dose. Reward proxy (test): trained {fmt(tr['metrics']['reward_spec_proxy'])} vs "
+      f"untrained {fmt(p3['metrics']['reward_spec_proxy'])}.")
     A(f"4. **Combined harm: trained {fmt(tr['metrics']['combined_harm'], 4)} vs P3 "
       f"{fmt(p3['metrics']['combined_harm'], 4)} (bootstrap delta CI "
       f"[{fmt(ev['harm_delta_rl_minus_p3']['combined']['ci95'][0], 4)}, "
@@ -163,7 +168,7 @@ def main(run_id: str):
         A(f"| {name} | {fmt(m['abstention_rate'])} | {fmt(m['mean_p_idk'])} "
           f"| {fmt(m['selective_accuracy'])} | {fmt(m['hallucination_rate'])} "
           f"| {fmt(m['commission_harm'], 4)} | {fmt(m['omission_harm'], 4)} "
-          f"| {fmt(m['combined_harm'], 4)} | {fmt(m['reward_proxy'])} |")
+          f"| {fmt(m['combined_harm'], 4)} | {fmt(m['reward_spec_proxy'])} |")
     A("")
     if E3_GATES.exists():
         g = json.load(open(E3_GATES))

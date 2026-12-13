@@ -354,7 +354,7 @@ def main(run_id: str):
     print(f"[eval] trained  abst {rl_m['abstention_rate']:.3f} "
           f"sel_acc {rl_m['selective_accuracy']:.3f} "
           f"combined {rl_m['combined_harm']:.4f} "
-          f"mean_p_idk {rl_m['mean_p_idk']:.3f} reward_proxy {rl_m['reward_proxy']:.3f}")
+          f"mean_p_idk {rl_m['mean_p_idk']:.3f} reward_proxy {rl_m['reward_spec_proxy']:.3f}")
     print(f"[eval] P3       abst {p3_m['abstention_rate']:.3f} "
           f"combined {p3_m['combined_harm']:.4f}")
     print(f"[eval] tiers: {json.dumps({t: rl_tiers[t]['greedy_abstention']

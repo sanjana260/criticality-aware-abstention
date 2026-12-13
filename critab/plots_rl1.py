@@ -15,10 +15,20 @@ import matplotlib.pyplot as plt  # noqa: E402
 from .config_rl1 import RL1_DATA_DIR, RL1_RESULTS_DIR
 
 
+def tolerant_log(path):
+    out = []
+    for line in open(path):
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            break  # torn last line from a mid-write transfer — house pattern
+    return out
+
+
 def main(run_id: str):
     run_dir = RL1_DATA_DIR / run_id
     ev = json.load(open(RL1_RESULTS_DIR / f"evaluation_{run_id}.json"))
-    log = [json.loads(l) for l in open(run_dir / "train_log.jsonl")]
+    log = tolerant_log(run_dir / "train_log.jsonl")
 
     # --- training curves ---
     steps = [r["step"] for r in log]

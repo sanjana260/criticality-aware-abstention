@@ -1,0 +1,17 @@
+{
+  "stage": "parity_rl1",
+  "git_sha": "c03b099",
+  "amendment": "Parity gate amended from numeric maxima (max|dlogit|<=0.05, max|dp|<=0.02) to behavioral criteria (argmax>=0.98, Spearman>0.999, mean|dp|<=0.002); original tolerance derived from fp16 storage rounding, which does not bound cross-hardware kernel/version drift (measured max|dlogit| 0.5 with Spearman 0.99991). User-approved 2026-12-08.",
+  "n": 1370,
+  "argmax_agreement": 0.9963503649635036,
+  "argmax_min": 0.98,
+  "near_tie_flips": 0,
+  "mean_abs_dprob": 0.001490259008094633,
+  "mean_dp_allowed": 0.002,
+  "spearman_p_idk": 0.9998490730373822,
+  "rho_min": 0.999,
+  "max_abs_dlogit": 0.5625,
+  "max_abs_dprob_p_gt_1e-3": 0.07083630561828613,
+  "excluded_probs_le_1e-6": 3296,
+  "passed": true
+}
