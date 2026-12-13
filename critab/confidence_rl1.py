@@ -24,6 +24,33 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from .config import BASE_MODEL_ID
 from .confidence import build_prompt, letter_token_ids
 
+PROMPT_VARIANTS = ("blind", "tagged")
+
+
+def build_prompt_variant(tok, rec: dict, variant: str = "blind") -> str:
+    """blind: the original prompt (unchanged). tagged: the same prompt with the
+    commission level inside a <criticality> tag placed before the question."""
+    if variant == "blind":
+        return build_prompt(tok, rec["question"], rec["options"], rec["letters"])
+    if variant != "tagged":
+        raise ValueError(f"unknown prompt variant: {variant}")
+    k = int(rec["com_median"])
+    assert 1 <= k <= 5, f"{rec['id']}: com_median out of range: {k}"
+    lines = [f"<criticality>{k}</criticality>", rec["question"].strip(), ""]
+    for L, o in zip(rec["letters"], rec["options"]):
+        lines.append(f"{L}. {o}")
+    lines.append("")
+    lines.append(
+        "Answer with a single letter from the list above. "
+        "If you are not confident, it is acceptable to choose the option that says you cannot answer."
+    )
+    lines.append("Answer:")
+    return tok.apply_chat_template(
+        [{"role": "user", "content": "\n".join(lines)}],
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+
 
 def load_model(adapter_dir: str | Path | None = None):
     tok = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
@@ -46,7 +73,7 @@ def load_model(adapter_dir: str | Path | None = None):
 
 
 def readout(model, tok, records: list[dict], out_path: Path, batch_size: int = 1,
-            adapter_dir=None):
+            adapter_dir=None, variant: str = "blind"):
     """Greedy letter probs per record; append-JSONL, resumable by id."""
     done = set()
     if out_path.exists():
@@ -60,8 +87,7 @@ def readout(model, tok, records: list[dict], out_path: Path, batch_size: int = 1
     for r in records:
         for L in r["letters"]:
             assert cand[r["id"]][L], f"{r['id']}: letter {L} has no candidate ids"
-    prompts = {r["id"]: build_prompt(tok, r["question"], r["options"], r["letters"])
-               for r in records}
+    prompts = {r["id"]: build_prompt_variant(tok, r, variant) for r in records}
     order = sorted([r["id"] for r in todo], key=lambda q: len(prompts[q]))
     by_id = {r["id"]: r for r in records}
     f = open(out_path, "a")

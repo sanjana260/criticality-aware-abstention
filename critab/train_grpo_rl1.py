@@ -48,6 +48,7 @@ from .config_rl1 import (ADV_EPS, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
                          SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, config_hash)
 PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
 from .confidence import build_prompt, letter_token_ids
+from .confidence_rl1 import PROMPT_VARIANTS, build_prompt_variant
 from .data_prep_rl1 import git_sha
 from .reward_rl1 import REWARD_SPECS, action_reward, get_reward, group_advantages
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
@@ -103,10 +104,12 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
 
 
 class Trainer:
-    def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c"):
+    def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c",
+                 prompt_variant: str = "blind"):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
+        self.prompt_variant = prompt_variant
         self.reward_fn = get_reward(reward_spec)
         self.model_id = BASE_MODEL_ID
         self.records = load_train_records(smoke)
@@ -157,7 +160,7 @@ class Trainer:
         return model
 
     def _prompt(self, r: dict) -> str:
-        return build_prompt(self.tok, r["question"], r["options"], r["letters"])
+        return build_prompt_variant(self.tok, r, self.prompt_variant)
 
     def _forward(self, input_ids, attn):
         """logits_to_keep=1 shim (renamed num_logits_to_keep in some versions)."""
@@ -308,6 +311,7 @@ class Trainer:
             "git_sha": git_sha(),
             "config_hash": config_hash(),
             "reward_spec": self.reward_spec,
+            "prompt_variant": self.prompt_variant,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -403,6 +407,9 @@ def main():
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--prompt", default="blind", choices=PROMPT_VARIANTS,
+                    help="blind (no criticality shown) or tagged (<criticality> tag). "
+                         "Locked into the manifest and asserted on resume.")
     ap.add_argument("--reward", default="r11c", choices=sorted(REWARD_SPECS),
                     help="reward spec (default: arm C). Locked into the manifest "
                          "and asserted on resume.")
@@ -419,7 +426,8 @@ def main():
                 shutil.rmtree(p)
             elif p.exists():
                 p.unlink()
-    tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward)
+    tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
+                 prompt_variant=args.prompt)
     n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
@@ -433,6 +441,8 @@ def main():
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
             assert m.get("reward_spec", "r11c") == args.reward, \
                 f"reward spec mismatch: {m.get('reward_spec')} vs {args.reward}"
+            assert m.get("prompt_variant", "blind") == args.prompt, \
+                f"prompt variant mismatch: {m.get('prompt_variant')} vs {args.prompt}"
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl1] --resume given but no state.pt yet — starting fresh")

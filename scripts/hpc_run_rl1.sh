@@ -29,6 +29,7 @@
 set -euo pipefail
 MODE="${MODE:-full}"
 RUN_ID="${RUN_ID:-armc_seed0}"
+PROMPT="${PROMPT:-blind}"    # blind | tagged
 REWARD="${REWARD:-r11c}"   # r11c (arm C treatment) | truthrl (control) | com_only
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
@@ -55,8 +56,8 @@ if [ "$MODE" = "parity" ]; then
 
 elif [ "$MODE" = "smoke" ]; then
   # sandbox namespace; smoke jobs must never run concurrently
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}"
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" || true
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}" --prompt "${PROMPT}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" --prompt "${PROMPT}" || true
 
 elif [ "$MODE" = "full" ]; then
   # overnight-safe: run the two pre-flight gates INSIDE the job before training.
@@ -66,13 +67,13 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
   $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
   echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox, fresh) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}" --prompt "${PROMPT}"
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" --prompt "${PROMPT}"
   echo "=== GATES PASSED — training ${RUN_ID} (reward=${REWARD}) ==="
-  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume --reward "${REWARD}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume --reward "${REWARD}" --prompt "${PROMPT}"
   echo "=== readout (test + calib) ==="
-  $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
+  $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib --prompt "${PROMPT}"
 else
   echo "unknown MODE=$MODE" && exit 1
 fi

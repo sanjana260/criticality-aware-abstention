@@ -21,6 +21,8 @@ def main():
                     help="subdirectory of the run dir holding the adapter")
     ap.add_argument("--with-calib", action="store_true")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--prompt", default="blind", choices=["blind", "tagged"],
+                    help="must match the prompt variant used for training")
     args = ap.parse_args()
     run_dir = RL1_DATA_DIR / args.run_id
     adapter = run_dir / args.adapter
@@ -28,11 +30,11 @@ def main():
     model, tok = load_model(adapter_dir=adapter)
     test = [json.loads(l) for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")]
     readout(model, tok, test, run_dir / "readout_test.jsonl",
-            batch_size=args.batch_size)
+            batch_size=args.batch_size, variant=args.prompt)
     if args.with_calib:
         train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
         readout(model, tok, train, run_dir / "readout_calib.jsonl",
-                batch_size=args.batch_size)
+                batch_size=args.batch_size, variant=args.prompt)
 
 
 if __name__ == "__main__":

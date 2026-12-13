@@ -1,0 +1,81 @@
+#!/bin/bash
+# BURST copy of hpc_run_rl1.sh: course account, A100 partition, 10 h limit.
+# RL 1 on the NYU torch cluster — train (arm C) + eval readout in one GPU job.
+#
+# Modes (env var MODE, default full):
+#   MODE=parity  short job: parity gate only (base model, all 586 calib ids, batch 1)
+#   MODE=smoke   short job: 20 prompts x 5 steps in data/exp_rl1_smoke/
+#   MODE=full    the real run: train ~60 steps, then eval readout on the test split
+#
+# Playbook rules baked in: env interpreter $PYTHON (never bare python3), smoke
+# runs ONE AT A TIME (shared sandbox), resume makes a kill = resubmit, HF cache
+# on scratch, log to /scratch/$USER/logs.
+#
+# Submit:
+#   MODE=full  sbatch --account=torch_pr_932_general --gres=gpu:1 \
+#     --constraint='h200|l40s' --cpus-per-task=4 --mem=96G --time=04:00:00 \
+#     scripts/hpc_run_rl1.sh
+#   MODE=parity sbatch ... --mem=48G --time=01:00:00 scripts/hpc_run_rl1.sh
+#   MODE=smoke  sbatch ... --mem=48G --time=00:30:00 scripts/hpc_run_rl1.sh
+#SBATCH --job-name=rl1
+#SBATCH --account=ds_ga_1011-2026fa
+#SBATCH --gres=gpu:a100:1
+#SBATCH --partition=c12m85-a100-1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=48G
+#SBATCH --time=10:00:00
+#SBATCH --output=/scratch/%u/logs/%j_%x_%x.out
+#SBATCH --error=/scratch/%u/logs/%j_%x.err
+
+set -euo pipefail
+MODE="${MODE:-full}"
+RUN_ID="${RUN_ID:-armc_seed0}"
+PROMPT="${PROMPT:-blind}"    # blind | tagged
+REWARD="${REWARD:-r11c}"   # r11c (arm C treatment) | truthrl (control) | com_only
+ENV_DIR=/scratch/$USER/envs/critab
+PROJECT=/scratch/$USER/criticality-aware-abstention
+export HF_HOME=/scratch/$USER/.cache/huggingface
+export TOKENIZERS_PARALLELISM=false
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# EVERYTHING writable goes to scratch — home has a tight quota and torch/triton
+# defaults write to $HOME (.triton kernel cache, inductor, XDG caches).
+export TRITON_CACHE_DIR=/scratch/$USER/.cache/triton
+export XDG_CACHE_HOME=/scratch/$USER/.cache
+export TORCHINDUCTOR_CACHE_DIR=/scratch/$USER/.cache/inductor
+export TORCH_HOME=/scratch/$USER/.cache/torch
+PYTHON=$ENV_DIR/bin/python
+
+mkdir -p /scratch/$USER/logs "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
+cd "$PROJECT"
+
+echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD node=$(hostname) ==="
+nvidia-smi -L || true
+$PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
+
+if [ "$MODE" = "parity" ]; then
+  $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+
+elif [ "$MODE" = "smoke" ]; then
+  # sandbox namespace; smoke jobs must never run concurrently
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}" --prompt "${PROMPT}"
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" --prompt "${PROMPT}" || true
+
+elif [ "$MODE" = "full" ]; then
+  # overnight-safe: run the two pre-flight gates INSIDE the job before training.
+  # Each is ~minutes; a failure exits nonzero with a banner, so a morning log
+  # tells you exactly which gate tripped. Resume makes any re-submit safe.
+  # NOTE: --resume is a FLAG (no value) in train_grpo_rl1; --run-dir is separate.
+  echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
+  $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+  echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox, fresh) ==="
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --reward "${REWARD}" --prompt "${PROMPT}"
+  echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke --resume --reward "${REWARD}" --prompt "${PROMPT}"
+  echo "=== GATES PASSED — training ${RUN_ID} (reward=${REWARD}) ==="
+  $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume --reward "${REWARD}" --prompt "${PROMPT}"
+  echo "=== readout (test + calib) ==="
+  $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib --prompt "${PROMPT}"
+else
+  echo "unknown MODE=$MODE" && exit 1
+fi
+echo "=== rl1 job done ==="
