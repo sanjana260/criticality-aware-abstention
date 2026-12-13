@@ -168,7 +168,10 @@ def main(run_id: str):
     if E3_GATES.exists():
         g = json.load(open(E3_GATES))
         gates = g.get("gates", {})
-        A("Carried over from E3 (same test split, committed artifact):")
+        A("Carried over from E3 — **reference only**: these were computed on E3's "
+          "original test-1371 split; this run's eval subset is the complementary 587 of "
+          "the 70/30 re-split (amendment 2026-12-13), so the numbers are not on identical "
+          "questions. The untrained-P3 row above IS recomputed on this run's eval subset.")
         A("")
         A("| E3 gate | abstention | combined harm |")
         A("|:---|---:|---:|")

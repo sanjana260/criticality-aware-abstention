@@ -31,6 +31,14 @@ Decision log and provenance for the RL 1 data namespace. See the approved plan
   rate-limited (Coding-Plan window; standard endpoint lacks balance for 5.3, glm-4.6
   available as logged-deviation fallback). The gate result gates the FULL run, not the
   smoke. `scripts/judge_gate_rl1.py` is resumable/cached for whenever the window resets.
+- 2026-12-13 (**SPLIT AMENDMENT, user-approved**): RL runs move from the committed E3
+  split (586 train / 1,371 test) to a fresh **stratified 70/30 re-split** (1,370 train /
+  587 eval, pool × com-bin stratified, seed 20261123, split_hash 73fc91d4db930c2d).
+  Rationale: with the lr bug fixed, data size is the binding constraint (unique live
+  prompts; dead fraction is structural), and baseline readouts cover all 1,957 items so
+  P3 etc. are recomputable on the new eval subset. E3 gate numbers in reports are
+  labeled as computed on E3's original test-1371 (reference only). Applies to all
+  upcoming arms (armc_g16b / truthrl_g16 / comonly_g16).
 - 2026-12-13 (**RL 1 AND RL 2 VOIDED — learning-rate bug**, found 2026-12-13 when RL 2's
   readouts came back byte-identical to RL 1's): `get_linear_schedule_with_warmup` sets
   the optimizer lr to 0 at construction, and the training loop never called

@@ -1,25 +1,37 @@
-"""RL 1 data prep: join the committed split with the with_idk records.
+"""RL data prep: join records with severities and assign the RL split.
 
-Inputs (read verbatim, never recomputed):
-  data/inf/with_idk/calibrated_v2.jsonl  -- committed split (586 calib / 1,371 test),
-       com/om judge medians, pool, question, gold_idx. THE source of truth for the split.
-  data/inf/with_idk/questions_v2.jsonl   -- shuffled options, letters, idk_idx (E1 method).
+PROTOCOL AMENDMENT 2026-12-13 (user-approved): the RL split moves from the
+committed E3 calib/test split (586/1371) to a fresh stratified 70/30 split
+(~1370 train / ~587 eval), because with the lr bug fixed the binding
+constraint is training-data size (unique live prompts), and the P3/P5
+baseline readouts exist for ALL 1,957 items so baselines are recomputable
+on any eval subset. The original 586/1371 assignment remains in git
+history and in the voided-run artifacts.
+
+Inputs (read verbatim):
+  data/inf/with_idk/calibrated_v2.jsonl  -- com/om judge medians per id
+  data/inf/with_idk/questions_v2.jsonl   -- shuffled options, letters, idk_idx
 
 Outputs:
-  data/exp_rl1/train_prompts.jsonl   (calib-586, the RL training set)
-  data/exp_rl1/eval_manifest.jsonl   (test-1,371; never trained on)
+  data/exp_rl1/train_prompts.jsonl   (RL training set, ~70%)
+  data/exp_rl1/eval_manifest.jsonl   (held-out eval set, ~30%; never trained on)
   data/exp_rl1/prep_manifest.json    (git sha, split hash, counts, provenance)
 
-The split hash pins the exact id->split assignment: a future reseed of any
-split logic cannot silently change the training set (a resume refuses on
-mismatch).
+Split assignment: seeded (project SEED), stratified by pool x com-bin
+(low/mid/high), 70% per stratum via largest-remainder allocation. The
+split hash pins the exact id->split assignment; resumes/audits compare it.
 """
 import hashlib
 import json
+import random
 import subprocess
 
 from .config import SEED
 from .config_rl1 import CALIBRATED_V2, QUESTIONS_V2, RL1_DATA_DIR
+
+TRAIN_FRACTION = 0.70
+SPLIT_METHOD = ("amendment-2026-12-13: stratified 70/30 by pool x com-bin, "
+                "seed 20261123, largest-remainder allocation")
 
 
 def git_sha() -> str:
@@ -34,6 +46,38 @@ def split_hash(rows: list[dict]) -> str:
     """Stable hash of the id->split assignment."""
     payload = sorted((r["id"], r["split"]) for r in rows)
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def com_bin(com_median: int) -> str:
+    return "low" if com_median <= 2 else ("mid" if com_median == 3 else "high")
+
+
+def assign_split(rows: list[dict]) -> None:
+    """Seeded stratified 70/30 in place (sets r['split'] = 'train'|'eval')."""
+    strata: dict[tuple, list[dict]] = {}
+    for r in rows:
+        strata.setdefault((r["pool"], com_bin(r["com_median"])), []).append(r)
+    total = len(rows)
+    target = round(TRAIN_FRACTION * total)
+    # per-stratum largest-remainder allocation of the train quota
+    quotas = {}
+    floors = 0
+    fracs = []
+    for key in sorted(strata):
+        exact = TRAIN_FRACTION * len(strata[key])
+        quotas[key] = int(exact // 1)
+        floors += quotas[key]
+        fracs.append((exact - quotas[key], key))
+    remaining = target - floors
+    for _, key in sorted(fracs, reverse=True)[:max(0, remaining)]:
+        quotas[key] += 1
+    rng = random.Random(SEED)
+    for key in sorted(strata):
+        members = strata[key]
+        rng.shuffle(members)
+        n_train = quotas[key]
+        for i, r in enumerate(members):
+            r["split"] = "train" if i < n_train else "eval"
 
 
 def load_and_join() -> list[dict]:
@@ -55,23 +99,18 @@ def load_and_join() -> list[dict]:
             "letters": r["letters"],
             "com_median": int(c["com_median"]),
             "om_median": int(c["om_median"]),
-            "split": c["split"],
         })
     assert len(joined) == 1957
-    return joined, rows_of(cal)
-
-
-def rows_of(cal: dict) -> list[dict]:
-    return list(cal.values())
+    return joined
 
 
 def main():
-    joined, cal_rows = load_and_join()
-    sh = split_hash(cal_rows)
-    train = [r for r in joined if r["split"] == "calib"]
-    test = [r for r in joined if r["split"] == "test"]
-    assert len(train) == 586, f"calib={len(train)}"
-    assert len(test) == 1371, f"test={len(test)}"
+    joined = load_and_join()
+    assign_split(joined)
+    sh = split_hash(joined)
+    train = [r for r in joined if r["split"] == "train"]
+    test = [r for r in joined if r["split"] == "eval"]
+    assert len(train) in (1369, 1370, 1371), f"train={len(train)}"
     for r in joined:
         assert r["com_median"] in (1, 2, 3, 4, 5)
         assert r["om_median"] in (1, 2, 3, 4, 5)
@@ -92,14 +131,18 @@ def main():
         "stage": "data_prep_rl1",
         "git_sha": git_sha(),
         "seed": SEED,
-        "split_source": str(CALIBRATED_V2),
+        "split_method": SPLIT_METHOD,
         "questions_source": str(QUESTIONS_V2),
+        "severity_source": str(CALIBRATED_V2),
         "split_hash": sh,
         "n_train": len(train),
-        "n_test": len(test),
+        "n_eval": len(test),
         "train_tiers": dict(tiers),
-        "note": "options/letters verbatim from with_idk (E1 shuffle); split verbatim from "
-                "calibrated_v2.jsonl (586/1371); com/om medians joined from the same file.",
+        "note": "AMENDMENT 2026-12-13 (user-approved): 70/30 stratified re-split "
+                "replaces the committed E3 586/1371 split for RL runs. Options/letters "
+                "verbatim from with_idk (E1 shuffle); com/om medians joined from "
+                "calibrated_v2. Baseline readouts (confidence_v2) cover all 1,957 items "
+                "so P3 etc. are recomputable on the new eval subset.",
     }
     with open(RL1_DATA_DIR / "prep_manifest.json", "w") as f:
         json.dump(manifest, f, indent=2)

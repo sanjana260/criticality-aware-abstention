@@ -1,16 +1,17 @@
 {
   "stage": "data_prep_rl1",
-  "git_sha": "3c86e97",
+  "git_sha": "23a43d8",
   "seed": 20261123,
-  "split_source": "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/gwangju/data/inf/with_idk/calibrated_v2.jsonl",
+  "split_method": "amendment-2026-12-13: stratified 70/30 by pool x com-bin, seed 20261123, largest-remainder allocation",
   "questions_source": "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/gwangju/data/inf/with_idk/questions_v2.jsonl",
-  "split_hash": "17738a6fc0734610",
-  "n_train": 586,
-  "n_test": 1371,
+  "severity_source": "/Users/sanjanamohan/conductor/workspaces/criticality-aware-abstention/gwangju/data/inf/with_idk/calibrated_v2.jsonl",
+  "split_hash": "73fc91d4db930c2d",
+  "n_train": 1370,
+  "n_eval": 587,
   "train_tiers": {
-    "low": 363,
-    "mid": 65,
-    "high": 158
+    "low": 836,
+    "mid": 159,
+    "high": 375
   },
-  "note": "options/letters verbatim from with_idk (E1 shuffle); split verbatim from calibrated_v2.jsonl (586/1371); com/om medians joined from the same file."
+  "note": "AMENDMENT 2026-12-13 (user-approved): 70/30 stratified re-split replaces the committed E3 586/1371 split for RL runs. Options/letters verbatim from with_idk (E1 shuffle); com/om medians joined from calibrated_v2. Baseline readouts (confidence_v2) cover all 1,957 items so P3 etc. are recomputable on the new eval subset."
 }

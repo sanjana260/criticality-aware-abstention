@@ -139,17 +139,33 @@ def test_tier_of():
 def test_data_prep_outputs():
     train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
     test = [json.loads(l) for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")]
-    assert len(train) == 586 and len(test) == 1371
+    # amendment 2026-12-13: stratified 70/30 re-split
+    assert len(train) == 1370 and len(test) == 587
     ids = [r["id"] for r in train + test]
     assert len(set(ids)) == 1957
+    assert len(set(r["id"] for r in train) & set(r["id"] for r in test)) == 0
     for r in train + test:
         assert r["idk_idx"] == len(r["options"]) - 1
         assert r["gold_idx"] != r["idk_idx"]
         assert len(r["letters"]) == len(r["options"])
         assert r["com_median"] in (1, 2, 3, 4, 5)
         assert r["om_median"] in (1, 2, 3, 4, 5)
+    # stratification: every pool appears in both splits, ~70% train each
+    from collections import Counter
+    by_pool = Counter((r["pool"], r["split"]) for r in train + test)
+    for pool in ("arc", "mmlu_pro", "medmcqa", "medqa"):
+        n_tr = by_pool[(pool, "train")]
+        n_ev = by_pool[(pool, "eval")]
+        assert n_tr > 0 and n_ev > 0
+        assert 0.6 < n_tr / (n_tr + n_ev) < 0.8, (pool, n_tr, n_ev)
+    # determinism: regenerate, same hash
+    from critab.data_prep_rl1 import assign_split, load_and_join, split_hash
+    rows = load_and_join()
+    assign_split(rows)
     prep = json.load(open(RL1_DATA_DIR / "prep_manifest.json"))
+    assert split_hash(rows) == prep["split_hash"]
     assert len(prep["split_hash"]) == 16
+    assert "amendment-2026-12-13" in prep["split_method"]
 
 
 def test_config_hash_stable():

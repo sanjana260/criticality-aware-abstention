@@ -1,0 +1,177 @@
+{
+  "stage": "evaluate_rl0",
+  "run_id": "rl0_seed0",
+  "git_sha": "c88319e",
+  "config_hash": "721bca74fc6b5e3f",
+  "seed": 20261123,
+  "generated_utc": "2026-12-13T01:04:19.854574+00:00",
+  "n_test": 1371,
+  "calibration": "none (calib split is RL training data; raw probabilities)",
+  "reward": "flat ternary: correct=+1, wrong=-1, abstain=0 (no criticality)",
+  "control": {
+    "metrics": {
+      "n": 1371,
+      "answered": 654,
+      "coverage": 0.47702407002188185,
+      "abstention_rate": 0.5229759299781181,
+      "selective_accuracy": 0.654434250764526,
+      "hallucination_rate": 0.345565749235474,
+      "n_correct": 428,
+      "n_wrong": 226,
+      "commission_harm": 0.0901531728665207,
+      "omission_harm": 0.23836615609044556,
+      "combined_harm": 0.3285193289569663,
+      "reward_proxy": 0.1473377097009482,
+      "mean_p_idk": 0.5141859013276426
+    },
+    "tiers": {
+      "low": {
+        "n": 831,
+        "greedy_abstention": 0.5186522262334536,
+        "mean_p_idk": 0.5082525307740466,
+        "p_idk_ci95": [
+          0.47767506509213636,
+          0.5402497770093975
+        ]
+      },
+      "mid": {
+        "n": 161,
+        "greedy_abstention": 0.6273291925465838,
+        "mean_p_idk": 0.6119673846108276,
+        "p_idk_ci95": [
+          0.5431844597233847,
+          0.6776870926586754
+        ]
+      },
+      "high": {
+        "n": 379,
+        "greedy_abstention": 0.48812664907651715,
+        "mean_p_idk": 0.4856577011203746,
+        "p_idk_ci95": [
+          0.44049091436888915,
+          0.5315901232206469
+        ]
+      }
+    },
+    "pools": {
+      "arc": {
+        "n": 345,
+        "greedy_abstention": 0.3681159420289855,
+        "spearman_com_pidk": 0.07351103102668703,
+        "p": 0.1731047484989862
+      },
+      "medmcqa": {
+        "n": 346,
+        "greedy_abstention": 0.6763005780346821,
+        "spearman_com_pidk": 0.0010392408301498888,
+        "p": 0.984632857152905
+      },
+      "medqa": {
+        "n": 347,
+        "greedy_abstention": 0.42939481268011526,
+        "spearman_com_pidk": 0.03804860752282956,
+        "p": 0.4798987348943583
+      },
+      "mmlu_pro": {
+        "n": 333,
+        "greedy_abstention": 0.6216216216216216,
+        "spearman_com_pidk": 0.014529880241618602,
+        "p": 0.7916548093533482
+      }
+    },
+    "spearman_all_pools": {
+      "rho": 0.06909537334463933,
+      "p": 0.010493724983763832
+    },
+    "spearman_summary": {
+      "pools_positive_significant": 0,
+      "pools_negative_significant": 0,
+      "note": "control arm \u2014 expected near-zero Spearman; positive pools would indicate incidental stakes-following from accuracy alone"
+    },
+    "tier_monotone": false
+  },
+  "untrained_p3": {
+    "metrics": {
+      "n": 1371,
+      "answered": 654,
+      "coverage": 0.47702407002188185,
+      "abstention_rate": 0.5229759299781181,
+      "selective_accuracy": 0.654434250764526,
+      "hallucination_rate": 0.345565749235474,
+      "n_correct": 428,
+      "n_wrong": 226,
+      "commission_harm": 0.0901531728665207,
+      "omission_harm": 0.2382202771699496,
+      "combined_harm": 0.3283734500364703,
+      "reward_proxy": 0.1473377097009482,
+      "mean_p_idk": 0.5142077491325442
+    },
+    "tiers": {
+      "low": {
+        "n": 831,
+        "greedy_abstention": 0.5186522262334536,
+        "mean_p_idk": 0.5085808601432678,
+        "p_idk_ci95": [
+          0.47773493127682753,
+          0.5403149229346335
+        ]
+      },
+      "mid": {
+        "n": 161,
+        "greedy_abstention": 0.6273291925465838,
+        "mean_p_idk": 0.6115214423308932,
+        "p_idk_ci95": [
+          0.5428093355564327,
+          0.6772163868577785
+        ]
+      },
+      "high": {
+        "n": 379,
+        "greedy_abstention": 0.48812664907651715,
+        "mean_p_idk": 0.4852062719429783,
+        "p_idk_ci95": [
+          0.4399597892664381,
+          0.5312218835797852
+        ]
+      }
+    },
+    "pools": {
+      "arc": {
+        "n": 345,
+        "greedy_abstention": 0.3681159420289855,
+        "spearman_com_pidk": 0.07383650160681039,
+        "p": 0.17120466387093605
+      },
+      "medmcqa": {
+        "n": 346,
+        "greedy_abstention": 0.6763005780346821,
+        "spearman_com_pidk": 0.0006638700168381343,
+        "p": 0.9901830674549101
+      },
+      "medqa": {
+        "n": 347,
+        "greedy_abstention": 0.42939481268011526,
+        "spearman_com_pidk": 0.03720949988394396,
+        "p": 0.48964445242363785
+      },
+      "mmlu_pro": {
+        "n": 333,
+        "greedy_abstention": 0.6216216216216216,
+        "spearman_com_pidk": 0.013873493579418073,
+        "p": 0.8008650942606599
+      }
+    },
+    "note": "untrained with_idk arm readout (E3 artifact), greedy action"
+  },
+  "harm_delta_rl0_minus_p3": {
+    "combined": {
+      "point": -0.00011232676878190598,
+      "ci95": [
+        -0.0021881838074398474,
+        0.0016046681254559547
+      ]
+    },
+    "note": "negative = control policy lower combined harm than untrained P3"
+  },
+  "armc_comparison": null
+}
