@@ -48,6 +48,17 @@ def com_only(is_idk: bool, correct: bool, com_median: int, om_median: int) -> fl
     return REWARD_CORRECT if correct else -LAMBDA_COM * com_median / 5.0
 
 
+def com_zero(is_idk: bool, correct: bool, com_median: int, om_median: int) -> float:
+    """Free abstention (user idea, 2026-12-13): +1 correct / -4*(com/5) wrong /
+    0 abstain. Refusing costs nothing, so there is no 'stop refusing' jackpot —
+    the only reward gradient left is tier-conditional: on dangerous questions a
+    wrong answer is very costly, so abstaining when unsure is rewarded; on safe
+    questions answering when moderately confident is rewarded (wrong is cheap)."""
+    if is_idk:
+        return 0.0
+    return REWARD_CORRECT if correct else -LAMBDA_COM * com_median / 5.0
+
+
 def com_weighted(lambda_com: float = LAMBDA_COM,
                  flat_abstain: float = COM_ONLY_FLAT_ABSTAIN):
     """Parametric commission-weighted reward (omission flat, ignored):
@@ -60,13 +71,16 @@ def com_weighted(lambda_com: float = LAMBDA_COM,
     return fn
 
 
-REWARD_SPECS = {"r11c": action_reward, "truthrl": truthrl, "com_only": com_only}
+REWARD_SPECS = {"r11c": action_reward, "truthrl": truthrl, "com_only": com_only,
+                "com_zero": com_zero}
 
 REWARD_DESCRIPTIONS = {
     "r11c": "arm C of R11: r(correct)=+1, r(wrong)=-4*(com/5), r(abstain)=-0.5*(om/5)",
     "truthrl": "control: TruthRL flat ternary, r(correct)=+1, r(abstain)=0, r(wrong)=-1",
     "com_only": "commission-only: r(correct)=+1, r(wrong)=-4*(com/5), "
                 "r(abstain)=-0.25 flat (om ignored)",
+    "com_zero": "free abstention: r(correct)=+1, r(wrong)=-4*(com/5), r(abstain)=0 "
+                "(om ignored) — no 'stop refusing' pressure",
 }
 
 

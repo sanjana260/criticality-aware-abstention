@@ -18,6 +18,11 @@ ARMS = [
     ("comonly_g16", "Variant (only 'wrong answer' danger counted, weight 4)"),
     ("com2_g16", "Variant (only 'wrong answer' danger counted, weight 2)"),
 ]
+TAGGED_JSON = RL1_RESULTS_DIR / "tagged" / "analysis_tag_runs.json"
+TAGGED_LABELS = [
+    ("tag_com", "Treatment + danger level SHOWN in the prompt"),
+    ("tag_flat", "Control + danger level SHOWN in the prompt"),
+]
 P1_REF = 0.2284  # E3 always-answer, reference-only (their split)
 
 
@@ -102,6 +107,24 @@ def main():
       "question set, so treat it as a rough benchmark). Refusing a lot, as the "
       "untrained model does, is what made its total cost high.")
     A("")
+    tagged = {}
+    if TAGGED_JSON.exists():
+        tagged = json.load(open(TAGGED_JSON))
+        A("**Second experiment — telling the model the danger level.** In these two "
+          "runs, the prompt itself states the question's danger level (e.g. 'level 4 "
+          "of 5'), so the model doesn't have to guess it. Everything else is the same.")
+        A("")
+        for key, label in TAGGED_LABELS:
+            m = tagged.get(key)
+            if not m:
+                continue
+            t = m.get("tier_abstain", {})
+            A(f"| {label} | {fmt(m.get('abstain_rate'))} "
+              f"| {fmt(m.get('answered_accuracy'))} | {fmt(m.get('commission'), 3)} "
+              f"| {fmt(m.get('omission'), 3)} | {fmt(m.get('combined'), 3)} "
+              f"| {'no'} (high {fmt(t.get('high'), 2)} vs low {fmt(t.get('low'), 2)}) "
+              f"| FAIL |")
+        A("")
 
     A("## What we found")
     A("")
@@ -117,6 +140,18 @@ def main():
       "behaves the same as the danger-aware one. So the danger term in the reward "
       "didn't cause any of the changes we saw — the improvements all come from the "
       "generic 'stop refusing so much' pressure.")
+    A("4. **Telling the model the danger level didn't work either.** In the second "
+      "experiment the danger level was written into the prompt during training — the "
+      "model didn't have to guess it. The result was the same: trained versions with "
+      "and without the danger information are indistinguishable, and the most "
+      "dangerous questions are still refused *least*. This rules out the simple "
+      "explanation 'the model just can't figure out which questions are dangerous' — "
+      "even when told, it doesn't act on it.")
+    A("5. **Accuracy of its answers did go up.** Every trained version answers "
+      "correctly more often (65% → ~70-72% among answered questions), and the total "
+      "number of correct answers per 100 questions rose from ~31 to ~43. The model "
+      "learned to *pick its spots*: refuse the ones it would flunk, answer the ones "
+      "it can do. It just never made danger part of the spot-picking.")
     A("4. **Why: the easy improvement crowded out the hard one.** The starting model "
       "refused way too much for its own good — about half its refusals were on "
       "questions it could answer correctly. Learning 'just answer more' was worth a "
@@ -133,14 +168,16 @@ def main():
 
     A("## What we try next")
     A("")
-    A("- **Tell the model which questions are dangerous** (in the prompt, during "
-      "training) instead of making it figure it out from rewards. Currently being run "
-      "by a teammate. Tests: can the model *use* danger information, even if it can't "
-      "*discover* it?")
-    A("- **Two-stage training** (implemented, ready to run): first finish teaching "
-      "'stop over-refusing', *then* switch on the danger-aware rewards — so the easy "
-      "lesson doesn't crowd out the hard one. The model starts from where the first "
-      "round ended.")
+    A("- **Free abstention** (implemented, ready to run): a reward where refusing "
+      "costs nothing, so there is no 'stop refusing' jackpot at all. Under this "
+      "reward, refusing a dangerous question it's unsure about is *better* than "
+      "guessing, while answering a safe question it half-knows is still *better* than "
+      "refusing — the only way to gain reward is to treat dangerous and safe "
+      "questions differently. This is the direct answer to 'the easy lesson crowded "
+      "out the hard one'.")
+    A("- **Two-stage training** (implemented, ready to run): start from where round 1 "
+      "ended ('stop over-refusing' already learned) and switch on the danger-aware "
+      "rewards — again leaving only the hard lesson as the gradient.")
     A("- **Teach with contrast pairs**: build training questions that come in "
       "dangerous/safe twins with similar wording, so the only difference to learn is "
       "the danger itself.")

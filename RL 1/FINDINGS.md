@@ -26,19 +26,26 @@ How to read the table: **Abstains** = how often the model says 'I can't answer'.
 
 For scale: a model that *never* abstains scored a total cost of 0.228 in an earlier experiment (measured on a slightly different question set, so treat it as a rough benchmark). Refusing a lot, as the untrained model does, is what made its total cost high.
 
+**Second experiment — telling the model the danger level.** In these two runs, the prompt itself states the question's danger level (e.g. 'level 4 of 5'), so the model doesn't have to guess it. Everything else is the same.
+
+| Treatment + danger level SHOWN in the prompt | 0.421 | 0.703 | 0.095 | 0.193 | 0.288 | no (high 0.38 vs low 0.42) | FAIL |
+| Control + danger level SHOWN in the prompt | 0.428 | 0.696 | 0.097 | 0.192 | 0.289 | no (high 0.37 vs low 0.44) | FAIL |
+
 ## What we found
 
 1. **The training itself worked.** All four versions moved the model the same way: it says 'I can't answer' much less often (from 52% to about 40–44%), and the questions it *does* answer are right more often (65% → ~70–72%). Its total cost went down by about 0.04–0.05.
 2. **But it did not learn what we actually wanted.** The goal was: refuse more on dangerous questions, answer more on safe ones. That did not happen in any version — in fact, the most dangerous group now gets *refused least*.
 3. **The danger-aware training was no better than the version with no danger information at all.** The control model (whose reward never mentions danger) behaves the same as the danger-aware one. So the danger term in the reward didn't cause any of the changes we saw — the improvements all come from the generic 'stop refusing so much' pressure.
+4. **Telling the model the danger level didn't work either.** In the second experiment the danger level was written into the prompt during training — the model didn't have to guess it. The result was the same: trained versions with and without the danger information are indistinguishable, and the most dangerous questions are still refused *least*. This rules out the simple explanation 'the model just can't figure out which questions are dangerous' — even when told, it doesn't act on it.
+5. **Accuracy of its answers did go up.** Every trained version answers correctly more often (65% → ~70-72% among answered questions), and the total number of correct answers per 100 questions rose from ~31 to ~43. The model learned to *pick its spots*: refuse the ones it would flunk, answer the ones it can do. It just never made danger part of the spot-picking.
 4. **Why: the easy improvement crowded out the hard one.** The starting model refused way too much for its own good — about half its refusals were on questions it could answer correctly. Learning 'just answer more' was worth a lot of reward and the model grabbed it immediately. Learning 'be picky *per question* based on danger' is a much subtler skill, and the model settled into fixed habits (it stopped exploring) before that skill had a chance to form.
 
 One honest note: two earlier runs were thrown out entirely because of a bug that silently set the learning rate to zero (the model trained on nothing without any visible sign). We caught it by noticing the results were *identical* to the untrained model down to 13 decimal places, fixed it, and every current run prints its learning rate every step so it can't happen silently again.
 
 ## What we try next
 
-- **Tell the model which questions are dangerous** (in the prompt, during training) instead of making it figure it out from rewards. Currently being run by a teammate. Tests: can the model *use* danger information, even if it can't *discover* it?
-- **Two-stage training** (implemented, ready to run): first finish teaching 'stop over-refusing', *then* switch on the danger-aware rewards — so the easy lesson doesn't crowd out the hard one. The model starts from where the first round ended.
+- **Free abstention** (implemented, ready to run): a reward where refusing costs nothing, so there is no 'stop refusing' jackpot at all. Under this reward, refusing a dangerous question it's unsure about is *better* than guessing, while answering a safe question it half-knows is still *better* than refusing — the only way to gain reward is to treat dangerous and safe questions differently. This is the direct answer to 'the easy lesson crowded out the hard one'.
+- **Two-stage training** (implemented, ready to run): start from where round 1 ended ('stop over-refusing' already learned) and switch on the danger-aware rewards — again leaving only the hard lesson as the gradient.
 - **Teach with contrast pairs**: build training questions that come in dangerous/safe twins with similar wording, so the only difference to learn is the danger itself.
 - **Bigger model / let it think before answering** — the current model must decide in a single step; reasoning might be needed to tell a dangerous question from a safe one.
 - **Double-check the danger scores themselves** against a second AI judge — still pending, required before any of this counts as final.

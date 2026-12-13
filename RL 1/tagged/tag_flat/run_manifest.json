@@ -1,0 +1,14 @@
+{
+  "stage": "train_grpo_rl1",
+  "run_id": "tag_flat",
+  "git_sha": "cb670d8",
+  "config_hash": "8bc60df8a633c7fa",
+  "reward_spec": "truthrl",
+  "prompt_variant": "tagged",
+  "split_hash": "73fc91d4db930c2d",
+  "seed": 20261123,
+  "smoke": false,
+  "n_records": 1370,
+  "n_steps_planned": 290,
+  "finished": true
+}

@@ -153,6 +153,16 @@ def test_com_weighted_parametric():
     assert get_reward("com_only")(False, False, 5, 5) == -4.0
 
 
+def test_com_zero_spec():
+    from critab.reward_rl1 import get_reward
+    z = get_reward("com_zero")
+    assert z(True, False, 1, 1) == 0.0
+    assert z(True, False, 5, 5) == 0.0
+    assert z(False, True, 3, 3) == 1.0
+    assert z(False, False, 5, 5) == -4.0
+    assert z(False, False, 1, 1) == -0.8   # om plays no role
+
+
 def test_get_reward_unknown_raises():
     from critab.reward_rl1 import get_reward
     try:
