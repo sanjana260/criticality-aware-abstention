@@ -28,7 +28,8 @@
   traces the P2 frontier; best derived point (β=1, combined 0.2268) vs P1 0.2284 is a TIE
   (CI [−0.0042, +0.0012]); derived significantly below matched-P2 only at low β (0.25:
   CI [−0.0060, −0.0009]); under β-weighted cost the rule priced for β wins at that β (expected
-  for a Bayes-derived rule), tying P1 for β≥2. **Omission-weight sweep added (2026-12-07,
+  for a Bayes-derived rule), tying P1 for β≥2. (Beta-sweep section removed from the report
+  2026-12-13, user request; artifacts retained: `critab/beta_sweep.py`, `beta_sweep.json`.) **Omission-weight sweep added (2026-12-07,
   user-requested, exploratory)**: P1–P5 scored under commission + w·omission, w∈{0…1}
   (`critab/weight_sweep.py` → `weight_sweep.json`, section 13 + figure). Verdict flips: at
   w≤0.5 every abstention gate significantly beats P1 (P4 best ≤0.2, P2 best 0.3–0.5); crossover
