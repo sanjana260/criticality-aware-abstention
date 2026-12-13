@@ -21,3 +21,7 @@ __pycache__/
 data/exp_rl1/*.log
 .claude/
 data/exp_rl1/armc_g16/readout_*.jsonl
+
+# LoRA adapters (~tens of MB) — commit them so cluster<->Mac round-trips can't
+# lose a converged checkpoint again (armc_g16b/adapter_final was lost to rm -rf).
+!data/exp_rl1/**/adapter_final/**
