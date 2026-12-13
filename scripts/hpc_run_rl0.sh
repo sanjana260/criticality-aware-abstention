@@ -10,9 +10,13 @@
 #
 # Submit:
 #   MODE=full  sbatch --account=torch_pr_932_general --gres=gpu:1 \
-#     --constraint='h200|l40s' --cpus-per-task=4 --mem=96G --time=04:00:00 \
+#     --constraint='h200|l40s' --cpus-per-task=4 --mem=96G --time=08:00:00 \
 #     scripts/hpc_run_rl0.sh
 #   MODE=smoke  sbatch ... --mem=48G --time=00:30:00 scripts/hpc_run_rl0.sh
+#
+# After job completes, sync data/exp_rl0/ locally then run:
+#   python3 -m critab.evaluate_rl0 --run-id rl0_seed0
+#   python3 -m critab.plots_rl0 --run-id rl0_seed0
 #SBATCH --job-name=rl0
 #SBATCH --account=torch_pr_932_general
 #SBATCH --gres=gpu:1

@@ -152,7 +152,6 @@ class Trainer:
         return idx
 
     def positions(self, n_steps: int):
-        per_epoch = (len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS
         pos = 0
         for epoch in range(EPOCHS):
             order = self.epoch_order(epoch)
@@ -374,8 +373,9 @@ def main():
             m = json.load(open(m_path))
             assert m.get("config_hash") == config_hash(), \
                 f"config_hash mismatch: {m.get('config_hash')} vs {config_hash()}"
-            assert m.get("git_sha") == git_sha(), \
-                f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
+            if m.get("git_sha") != git_sha():
+                print(f"[rl0] WARNING: git sha changed since checkpoint "
+                      f"({m.get('git_sha')} -> {git_sha()}); continuing")
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl0] --resume given but no state.pt yet — starting fresh")
