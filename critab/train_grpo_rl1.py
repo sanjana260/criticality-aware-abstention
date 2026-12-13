@@ -283,16 +283,19 @@ class Trainer:
 
     def save_state(self):
         tmp = self.run_dir / "state.pt.tmp"
-        torch.save({
-            "step": self.step,
-            "model": self.model.state_dict(),
-            "optim": self.optim.state_dict(),
-            "sched": self.sched.state_dict(),
-            "rng_torch": torch.get_rng_state(),
-            "rng_cuda": torch.cuda.get_rng_state_all(),
-            "rng_np": np.random.get_state(),
-            "rng_py": random.getstate(),
-        }, tmp)
+        with open(tmp, "wb") as f:
+            torch.save({
+                "step": self.step,
+                "model": self.model.state_dict(),
+                "optim": self.optim.state_dict(),
+                "sched": self.sched.state_dict(),
+                "rng_torch": torch.get_rng_state(),
+                "rng_cuda": torch.cuda.get_rng_state_all(),
+                "rng_np": np.random.get_state(),
+                "rng_py": random.getstate(),
+            }, f)
+            f.flush()
+            os.fsync(f.fileno())  # network FS: bytes must hit disk BEFORE the rename
         os.replace(tmp, self.run_dir / "state.pt")  # atomic: kill mid-save can't corrupt
 
     def write_manifest(self, n_steps: int, finished: bool):
