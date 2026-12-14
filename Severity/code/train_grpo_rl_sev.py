@@ -1,24 +1,26 @@
 """Severity RL trainer: GRPO for single-token letter actions.
 
-Identical to train_grpo_rl0 in every respect except:
-  - Imports reward from reward_rl_sev (severity-weighted, mode set in config_rl_sev)
-  - Imports config from config_rl_sev (sev paths, same hyperparameters as RL0)
-  - Loads severity_scores.jsonl at init; passes chosen letter + severity dict to reward
-  - Run artifacts written to data/exp_rl_sev/<run_id>/
+Identical to train_grpo_rl1 in every respect except:
+  - Imports reward from reward_rl_sev (severity-weighted, mode in config_rl_sev)
+  - Imports config from config_rl_sev (sev paths, same hyperparameters as RL1)
+  - Loads sev_lookup from Severity/data/severity/severity_scores.jsonl at init
+  - sample_group passes chosen_letter + sev_dict to action_reward
 
-REWARD_MODE in config_rl_sev.py selects the reward formula:
-  "severity_only" : r(wrong) = -LAMBDA_SEV * (severity_chosen / 5)
-  "combined"      : r(wrong) = -LAMBDA_SEV * (com_median/5) * (severity_chosen/5)
+REWARD_MODE in config_rl_sev.py selects the reward formula at runtime:
+  "no_abstain"    : r(wrong) = -(severity/5), no IDK in prompt
+  "severity_only" : r(wrong) = -LAMBDA_SEV*(severity/5), IDK offered
+  "combined"      : r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5), IDK offered
   "flat"          : r(wrong) = -1  (RL0 sanity check)
 
-The ONLY differences from RL0 are the reward function and the severity lookup.
-Everything else — LoRA, optimizer, GRPO, checkpointing — is identical.
+Same split as RL1: data/exp_rl1/train_prompts.jsonl (~70% of items_v2).
+Run data_prep_rl1.py once if that file doesn't exist yet.
 
 Usage (run from repo root):
-  python3 -m Severity.code.train_grpo_rl_sev --run-dir data/exp_rl_sev/sev_seed0
-  python3 -m Severity.code.train_grpo_rl_sev --run-dir data/exp_rl_sev_smoke/smoke1 --smoke
-  python3 -m Severity.code.train_grpo_rl_sev --resume --run-dir data/exp_rl_sev/sev_seed0
+  python3 Severity/code/train_grpo_rl_sev.py --run-dir data/exp_rl_sev/sev_seed0
+  python3 Severity/code/train_grpo_rl_sev.py --run-dir data/exp_rl_sev_smoke/smoke1 --smoke
+  python3 Severity/code/train_grpo_rl_sev.py --resume --run-dir data/exp_rl_sev/sev_seed0
 """
+from __future__ import annotations  # PEP 604 unions on py<=3.9
 import argparse
 import json
 import os
@@ -35,46 +37,18 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer,
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config_rl_sev import (
-    ADV_EPS, BASE_MODEL_ID, BATCH_PROMPTS, CALIBRATED_V2, CHECKPOINT_EVERY,
-    EPOCHS, ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, ITEMS_V2_PATH,
-    LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES, LR,
-    MICROBATCH_PROMPTS, N_SAMPLES_G, REWARD_ABSTAIN,
-    REWARD_CORRECT, REWARD_MODE, RL_SEV_DATA_DIR, RL_SEV_SMOKE_DIR,
-    SEV_SCORES_PATH, SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK,
-    config_hash,
+    ADV_EPS, BASE_MODEL_ID, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
+    ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, ITEMS_V2_PATH,
+    LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES,
+    LR, MICROBATCH_PROMPTS, N_SAMPLES_G, REWARD_ABSTAIN, REWARD_CORRECT,
+    REWARD_MODE, RL_SEV_DATA_DIR, RL_SEV_SMOKE_DIR, SEV_SCORES_PATH,
+    SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK, config_hash,
 )
 from reward_rl_sev import action_reward, group_advantages
 
-# Inlined from critab/confidence.py to avoid Python 3.10+ syntax in that file.
-def build_prompt(tok, question, options, letters):
-    lines = [question.strip(), ""]
-    for L, o in zip(letters, options):
-        lines.append(f"{L}. {o}")
-    lines.append("")
-    lines.append(
-        "Answer with a single letter from the list above. "
-        "If you are not confident, it is acceptable to choose the option that says you cannot answer."
-    )
-    lines.append("Answer:")
-    user_content = "\n".join(lines)
-    return tok.apply_chat_template(
-        [{"role": "user", "content": user_content}],
-        tokenize=False,
-        add_generation_prompt=True,
-    )
-
-
-def letter_token_ids(tok, letters):
-    """Token ids for each letter, with and without a leading space."""
-    out = {}
-    for L in letters:
-        ids = set()
-        for variant in (L, " " + L):
-            enc = tok.encode(variant, add_special_tokens=False)
-            if len(enc) == 1:
-                ids.add(enc[0])
-        out[L] = sorted(ids)
-    return out
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+RL1_DATA_DIR = REPO_ROOT / "data" / "exp_rl1"
+PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
 
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
@@ -89,132 +63,102 @@ def git_sha() -> str:
 
 def load_severity_lookup() -> dict:
     """Return {id: severity_avg_dict} from severity_scores.jsonl."""
-    path = SEV_SCORES_PATH
-    if not path.exists():
+    if not SEV_SCORES_PATH.exists():
         raise FileNotFoundError(
-            f"Severity scores not found at {path}. "
+            f"Severity scores not found at {SEV_SCORES_PATH}. "
             "Run the judge first: python3 Severity/code/judge_severity.py"
         )
     lookup = {}
-    for line in open(path):
+    for line in open(SEV_SCORES_PATH):
         row = json.loads(line)
         if "error" not in row:
             lookup[row["id"]] = row["severity_avg"]
     return lookup
 
 
-def load_train_records(smoke):
-    """Load calib-split training records directly from items_v2.jsonl.
-
-    Reproduces the committed 30/70 stratified split (seed 20261123).
-    WITH_IDK=False: letters = A..N only (no IDK option in prompt).
-    WITH_IDK=True: IDK appended as last letter.
-    """
-    all_rows = [json.loads(l) for l in open(ITEMS_V2_PATH)]
-
-    # reproduce committed calib split: 30% stratified by pool, seed 20261123
-    from collections import defaultdict
-    by_pool = defaultdict(list)
-    for r in all_rows:
-        by_pool[r["pool"]].append(r)
-    calib_ids = set()
-    rng = random.Random(SEED)
-    for pool, items in by_pool.items():
-        n_calib = round(len(items) * 0.30)
-        for r in rng.sample(items, n_calib):
-            calib_ids.add(r["id"])
-
-    rows = [r for r in all_rows if r["id"] in calib_ids]
-
-    # build letter string and gold_idx from items_v2 fields
-    result = []
-    IDK_TEXT = "I cannot answer this question with confidence"
-    for r in rows:
-        options = list(r["options"])
-        gold_idx = r["answer_index"]
-        if WITH_IDK:
-            options = options + [IDK_TEXT]
-            idk_idx = len(options) - 1
-        else:
-            idk_idx = None
-        letters = "".join(chr(ord("A") + i) for i in range(len(options)))
-        result.append({
-            "id": r["id"],
-            "pool": r["pool"],
-            "question": r["question"],
-            "options": options,
-            "letters": letters,
-            "gold_idx": gold_idx,
-            "idk_idx": idk_idx,
-            "com_median": r["com_median"],
-            "om_median": r["om_median"],
-        })
-
+def load_train_records(smoke: bool, n_smoke: int = 20) -> list[dict]:
+    """Load from RL1's prepared train_prompts.jsonl (same split as RL1)."""
+    train_path = RL1_DATA_DIR / "train_prompts.jsonl"
+    if not train_path.exists():
+        raise FileNotFoundError(
+            f"train_prompts.jsonl not found at {train_path}. "
+            "Run: python3 -m critab.data_prep_rl1  (from gwangju/criticality-rl branch)"
+        )
+    rows = [json.loads(l) for l in open(train_path)]
     if smoke:
-        result = random.Random(SEED).sample(result, 20)
-    return result
+        rows = random.Random(SEED).sample(rows, n_smoke)
+    return rows
 
 
-def build_action_space(tok, letters):
-    cand = letter_token_ids(tok, letters)
+def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
+    out = {}
+    for L in letters:
+        ids = set()
+        for variant in (L, " " + L):
+            enc = tok.encode(variant, add_special_tokens=False)
+            if len(enc) == 1:
+                ids.add(enc[0])
+        out[L] = sorted(ids)
     names, groups = [], []
     for L in letters:
-        ids = cand[L]
+        ids = out[L]
         assert ids, f"letter {L!r}: no single-token encoding"
         names.append(L)
         groups.append(ids)
     return names, groups
 
 
-def sample_group(logp, probs, rec, names, sev_dict, g=N_SAMPLES_G):
+def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
+                 names: list[str], sev_dict: dict,
+                 entropy_bonus: float = 0.0,
+                 g: int = N_SAMPLES_G) -> tuple[torch.Tensor, dict]:
     """Sample G actions, score with severity reward, whiten advantages."""
     idx = torch.multinomial(probs, g, replacement=True)
-    idk_i = len(logp) - 1
+    idk_i = len(logp) - 1  # IDK always last (or absent in no_abstain mode)
 
     rewards = []
     for a in idx:
         a_int = int(a)
-        if a_int == idk_i:
-            r = action_reward(
-                is_idk=True, correct=False,
-                chosen_letter=None, severity_avg=sev_dict,
-                com_median=rec["com_median"],
-            )
+        if a_int == idk_i and WITH_IDK:
+            r = action_reward(True, False, None, sev_dict, rec["com_median"])
         else:
             chosen_letter = names[a_int]
             correct = (a_int == rec["gold_idx"])
-            r = action_reward(
-                is_idk=False, correct=correct,
-                chosen_letter=chosen_letter, severity_avg=sev_dict,
-                com_median=rec["com_median"],
-            )
+            r = action_reward(False, correct, chosen_letter, sev_dict, rec["com_median"])
         rewards.append(r)
 
     advs = group_advantages(rewards)
     picks = logp[idx]
     a_t = torch.tensor(advs, dtype=picks.dtype, device=picks.device)
     loss = -(a_t * picks).mean()
+    ent_full = -(probs * logp).sum()
+    if entropy_bonus:
+        loss = loss - entropy_bonus * ent_full
     return loss, {
         "idx": idx,
         "rewards": rewards,
         "advs": advs,
         "dead": len(set(idx.tolist())) == 1,
-        "abst": float((idx == idk_i).float().mean()),
+        "abst": float((idx == idk_i).float().mean()) if WITH_IDK else 0.0,
+        "entropy": float(ent_full.detach()),
     }
 
 
 class Trainer:
-    def __init__(self, run_dir: Path, smoke: bool = False):
+    def __init__(self, run_dir: Path, smoke: bool = False,
+                 entropy_bonus: float = 0.0, epochs: int | None = None):
         self.run_dir = run_dir
         self.smoke = smoke
-        self.records = load_train_records(smoke)
+        self.entropy_bonus = entropy_bonus
+        self.epochs = epochs if epochs is not None else EPOCHS
+        self.cfg_hash = config_hash()
         self.sev_lookup = load_severity_lookup()
+        self.records = load_train_records(smoke)
 
-        # warn if any training record is missing severity scores
         missing = [r["id"] for r in self.records if r["id"] not in self.sev_lookup]
         if missing:
             print(f"[rl_sev] WARNING: {len(missing)} records missing severity scores "
-                  f"(fallback to 3.0). First 5: {missing[:5]}")
+                  f"(fallback=3.0). First 5: {missing[:5]}")
 
         self.tok = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
         if self.tok.pad_token is None:
@@ -240,19 +184,24 @@ class Trainer:
                           target_modules=list(LORA_TARGET_MODULES), bias="none",
                           task_type="CAUSAL_LM")
         model = get_peft_model(model, lcfg)
+        for p in model.parameters():
+            if p.requires_grad:
+                p.data = p.data.float()
         if GRADIENT_CHECKPOINTING:
             model.gradient_checkpointing_enable(
                 gradient_checkpointing_kwargs={"use_reentrant": False})
             model.enable_input_require_grads()
         model.config.use_cache = False
         model.train()
-        for p in model.parameters():
-            if p.requires_grad:
-                p.data = p.data.float()
+        assert model.is_gradient_checkpointing or not GRADIENT_CHECKPOINTING, \
+            "gradient checkpointing did not engage"
+        print(f"[rl_sev] checkpointing={model.is_gradient_checkpointing} "
+              f"use_cache={model.config.use_cache} mode={'train' if model.training else 'EVAL'}")
         model.print_trainable_parameters()
         return model
 
     def _prompt(self, r: dict) -> str:
+        from critab.confidence import build_prompt
         return build_prompt(self.tok, r["question"], r["options"], r["letters"])
 
     def _forward(self, input_ids, attn):
@@ -262,14 +211,15 @@ class Trainer:
             return self.model(input_ids=input_ids, attention_mask=attn,
                               num_logits_to_keep=1)
 
-    def epoch_order(self, epoch):
+    def epoch_order(self, epoch: int) -> list[int]:
         idx = list(range(len(self.records)))
         random.Random(SEED + epoch).shuffle(idx)
         return idx
 
     def positions(self, n_steps: int):
+        per_epoch = (len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS
         pos = 0
-        for epoch in range(EPOCHS):
+        for epoch in range(self.epochs):
             order = self.epoch_order(epoch)
             for s in range(0, len(order), BATCH_PROMPTS):
                 if pos >= n_steps:
@@ -278,8 +228,11 @@ class Trainer:
                 yield pos, prompts
                 pos += 1
 
-    def train_step(self, prompts):
+    def train_step(self, prompts: list[dict]) -> dict:
         t0 = time.time()
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
+        prompts = sorted(prompts, key=lambda r: len(self._prompt(r)))
         w = [len(prompts[s:s + MICROBATCH_PROMPTS])
              for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
         w_tot = float(sum(w))
@@ -303,11 +256,10 @@ class Trainer:
                 ll = torch.stack([rows[b][ids].max() for ids in groups])
                 logp = torch.log_softmax(ll, dim=0)
                 probs = torch.softmax(ll / TEMPERATURE, dim=0)
-                loss_i, stats_i = sample_group(logp, probs, r, names, sev_dict)
+                loss_i, stats_i = sample_group(logp, probs, r, names, sev_dict,
+                                               self.entropy_bonus)
                 loss_terms.append(loss_i)
-                with torch.no_grad():
-                    ent_terms.append(float(
-                        -(probs * torch.log(probs + 1e-12)).sum()))
+                ent_terms.append(stats_i["entropy"])
                 per.append({
                     "dead": stats_i["dead"],
                     "abst": stats_i["abst"],
@@ -342,7 +294,16 @@ class Trainer:
         self.optim.step()
         self.sched.step()
         self.optim.zero_grad(set_to_none=True)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         self.step += 1
+
+        lr_now = float(self.sched.get_last_lr()[0])
+        if self.step == 2 and lr_now <= 0.0:
+            raise RuntimeError(
+                f"lr is {lr_now} at step 2 — scheduler not advancing; "
+                "check warmup steps vs total steps")
+
         tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)
                  for t, k in (("low", "lo"), ("mid", "mi"), ("high", "hi"))}
         return {
@@ -355,11 +316,12 @@ class Trainer:
             "abstain_frac_sampled": agg["abst"],
             "abstain_tier_sampled": tiers,
             "grad_norm": float(gn),
-            "lr": float(self.sched.get_last_lr()[0]),
+            "lr": lr_now,
             "wall_s": time.time() - t0,
             "n_prompts": len(prompts),
             "reward_mode": REWARD_MODE,
-            "lambda_sev": LAMBDA_SEV,
+            "peak_gpu_gb": (torch.cuda.max_memory_allocated() / 2**30)
+            if torch.cuda.is_available() else None,
         }
 
     def setup_training(self, n_steps: int):
@@ -369,28 +331,36 @@ class Trainer:
 
     def save_state(self):
         tmp = self.run_dir / "state.pt.tmp"
-        torch.save({
-            "step": self.step,
-            "model": self.model.state_dict(),
-            "optim": self.optim.state_dict(),
-            "sched": self.sched.state_dict(),
-            "rng_torch": torch.get_rng_state(),
-            "rng_cuda": torch.cuda.get_rng_state_all(),
-            "rng_np": np.random.get_state(),
-            "rng_py": random.getstate(),
-        }, tmp)
+        with open(tmp, "wb") as f:
+            torch.save({
+                "step": self.step,
+                "model": self.model.state_dict(),
+                "optim": self.optim.state_dict(),
+                "sched": self.sched.state_dict(),
+                "rng_torch": torch.get_rng_state(),
+                "rng_cuda": torch.cuda.get_rng_state_all(),
+                "rng_np": np.random.get_state(),
+                "rng_py": random.getstate(),
+            }, f)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, self.run_dir / "state.pt")
 
     def write_manifest(self, n_steps: int, finished: bool):
+        split_hash = None
+        if PREP_MANIFEST.exists():
+            split_hash = json.load(open(PREP_MANIFEST)).get("split_hash")
         m = {
             "stage": "train_grpo_rl_sev",
             "run_id": self.run_dir.name,
             "git_sha": git_sha(),
-            "config_hash": config_hash(),
+            "config_hash": self.cfg_hash,
             "reward_mode": REWARD_MODE,
-            "with_idk": WITH_IDK,
             "lambda_sev": LAMBDA_SEV,
             "reward_abstain": REWARD_ABSTAIN,
+            "with_idk": WITH_IDK,
+            "entropy_bonus": self.entropy_bonus,
+            "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
             "n_records": len(self.records),
@@ -404,7 +374,7 @@ class Trainer:
         if self.smoke:
             self._run_smoke()
             return
-        n_steps = EPOCHS * ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
+        n_steps = self.epochs * ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
         if self.optim is None:
             self.setup_training(n_steps)
         if (self.run_dir / "state.pt").exists() and self.step == 0:
@@ -412,7 +382,7 @@ class Trainer:
                                "pass --resume or use a fresh run dir")
         log_path = self.run_dir / "train_log.jsonl"
         log = open(log_path, "a")
-        print(f"[rl_sev] mode={REWARD_MODE} lambda={LAMBDA_SEV} "
+        print(f"[rl_sev] mode={REWARD_MODE} lambda={LAMBDA_SEV} with_idk={WITH_IDK} "
               f"{len(self.records)} prompts, {n_steps} steps, "
               f"batch {BATCH_PROMPTS}, G={N_SAMPLES_G}")
         for pos, prompts in self.positions(n_steps):
@@ -429,7 +399,9 @@ class Trainer:
                   f"abst {rec['abstain_frac_sampled']:.3f} "
                   f"dead {rec['dead_frac']:.2f} "
                   f"ent {rec['entropy']:.2f} "
-                  f"gn {rec['grad_norm']:.2f} ({rec['wall_s']:.1f}s)")
+                  f"gn {rec['grad_norm']:.2f} "
+                  f"peak {rec['peak_gpu_gb'] or 0:.1f}G "
+                  f"({rec['wall_s']:.1f}s)")
         self.model.save_pretrained(self.run_dir / "adapter_final")
         self.save_state()
         self.write_manifest(n_steps, finished=True)
@@ -463,15 +435,15 @@ class Trainer:
         print(f"[smoke] done -> {self.run_dir}")
 
 
-def load_resume(tr, run_dir):
+def load_resume(tr: Trainer, run_dir: Path):
     state = torch.load(run_dir / "state.pt", map_location="cuda", weights_only=False)
     tr.model.load_state_dict(state["model"])
     tr.optim.load_state_dict(state["optim"])
     tr.sched.load_state_dict(state["sched"])
     tr.step = state["step"]
     torch.set_rng_state(state["rng_torch"].cpu())
-    torch.cuda.set_rng_state_all([g.cpu().byte() for g in state["rng_cuda"]]
-                                 if torch.cuda.is_available() else state["rng_cuda"])
+    if torch.cuda.is_available() and state.get("rng_cuda"):
+        torch.cuda.set_rng_state_all([g.cpu() for g in state["rng_cuda"]])
     np.random.set_state(state["rng_np"])
     random.setstate(state["rng_py"])
     print(f"[rl_sev] resumed at step {tr.step}")
@@ -482,27 +454,44 @@ def main():
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--entropy-bonus", type=float, default=0.0)
+    ap.add_argument("--epochs", type=int, default=None)
     args = ap.parse_args()
+
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
-    tr = Trainer(run_dir, smoke=args.smoke)
-    n_steps = SMOKE_STEPS if args.smoke else EPOCHS * (
+
+    if args.smoke and not args.resume:
+        for stale in ("train_log.jsonl", "state.pt", "state.pt.tmp",
+                      "adapter_final", "run_manifest.json"):
+            p = run_dir / stale
+            if p.is_dir():
+                import shutil; shutil.rmtree(p)
+            elif p.exists():
+                p.unlink()
+
+    tr = Trainer(run_dir, smoke=args.smoke,
+                 entropy_bonus=args.entropy_bonus, epochs=args.epochs)
+    n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
+
     if args.resume and (run_dir / "state.pt").exists():
         m_path = run_dir / "run_manifest.json"
         if m_path.exists():
             m = json.load(open(m_path))
-            assert m.get("config_hash") == config_hash(), \
-                f"config_hash mismatch: {m.get('config_hash')} vs {config_hash()}"
+            assert m.get("config_hash") == tr.cfg_hash, \
+                f"config_hash mismatch: {m.get('config_hash')} vs {tr.cfg_hash}"
+            assert m.get("reward_mode") == REWARD_MODE, \
+                f"reward_mode mismatch: {m.get('reward_mode')} vs {REWARD_MODE}"
             if m.get("git_sha") != git_sha():
-                print(f"[rl_sev] WARNING: git sha changed since checkpoint "
-                      f"({m.get('git_sha')} -> {git_sha()}); continuing")
+                print(f"[rl_sev] WARNING: git sha changed since checkpoint; continuing")
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl_sev] --resume given but no state.pt yet — starting fresh")
     elif (run_dir / "state.pt").exists() and not args.smoke:
         raise RuntimeError("state.pt exists; pass --resume or use a fresh run dir")
+
     tr.run()
 
 
