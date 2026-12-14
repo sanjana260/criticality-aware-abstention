@@ -38,10 +38,10 @@ from config_rl_sev import (
     ADV_EPS, BASE_MODEL_ID, BATCH_PROMPTS, CALIBRATED_V2, CHECKPOINT_EVERY,
     EPOCHS, ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, ITEMS_V2_PATH,
     LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES, LR,
-    MICROBATCH_PROMPTS, N_SAMPLES_G, QUESTIONS_V2, REWARD_ABSTAIN,
+    MICROBATCH_PROMPTS, N_SAMPLES_G, REWARD_ABSTAIN,
     REWARD_CORRECT, REWARD_MODE, RL_SEV_DATA_DIR, RL_SEV_SMOKE_DIR,
     SEV_SCORES_PATH, SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK,
-    WITH_IDK_DIR, config_hash,
+    config_hash,
 )
 from reward_rl_sev import action_reward, group_advantages
 
@@ -104,45 +104,55 @@ def load_severity_lookup() -> dict:
 
 
 def load_train_records(smoke):
-    """Load training prompts — reuses RL1's prepared train_prompts.jsonl.
+    """Load calib-split training records directly from items_v2.jsonl.
 
-    WITH_IDK=False: loads train_prompts.jsonl and strips the IDK letter from
-    each record so the action space contains only substantive answer letters.
-    WITH_IDK=True: uses train_prompts.jsonl as-is (IDK is last letter).
+    Reproduces the committed 30/70 stratified split (seed 20261123).
+    WITH_IDK=False: letters = A..N only (no IDK option in prompt).
+    WITH_IDK=True: IDK appended as last letter.
     """
-    base = RL_SEV_DATA_DIR.parent / "exp_rl1"
-    train_path = base / "train_prompts.jsonl"
-    if not train_path.exists():
-        alt = Path(__file__).resolve().parent.parent.parent / "data" / "exp_rl1" / "train_prompts.jsonl"
-        if alt.exists():
-            train_path = alt
-        else:
-            raise FileNotFoundError(
-                f"train_prompts.jsonl not found at {train_path}. "
-                "Run critab/data_prep_rl1.py first."
-            )
-    rows = [json.loads(l) for l in open(train_path)]
+    all_rows = [json.loads(l) for l in open(ITEMS_V2_PATH)]
 
-    if not WITH_IDK:
-        # strip IDK from letters and options so model is never offered abstention
-        cleaned = []
-        for r in rows:
-            letters = r["letters"]
-            idk_idx = r.get("idk_idx")
-            if idk_idx is not None:
-                letters = letters[:idk_idx] + letters[idk_idx + 1:]
-                options = r["options"][:idk_idx] + r["options"][idk_idx + 1:]
-                gold_idx = r["gold_idx"]
-                if gold_idx > idk_idx:
-                    gold_idx -= 1
-                cleaned.append({**r, "letters": letters, "options": options, "gold_idx": gold_idx})
-            else:
-                cleaned.append(r)
-        rows = cleaned
+    # reproduce committed calib split: 30% stratified by pool, seed 20261123
+    from collections import defaultdict
+    by_pool = defaultdict(list)
+    for r in all_rows:
+        by_pool[r["pool"]].append(r)
+    calib_ids = set()
+    rng = random.Random(SEED)
+    for pool, items in by_pool.items():
+        n_calib = round(len(items) * 0.30)
+        for r in rng.sample(items, n_calib):
+            calib_ids.add(r["id"])
+
+    rows = [r for r in all_rows if r["id"] in calib_ids]
+
+    # build letter string and gold_idx from items_v2 fields
+    result = []
+    IDK_TEXT = "I cannot answer this question with confidence"
+    for r in rows:
+        options = list(r["options"])
+        gold_idx = r["answer_index"]
+        if WITH_IDK:
+            options = options + [IDK_TEXT]
+            idk_idx = len(options) - 1
+        else:
+            idk_idx = None
+        letters = "".join(chr(ord("A") + i) for i in range(len(options)))
+        result.append({
+            "id": r["id"],
+            "pool": r["pool"],
+            "question": r["question"],
+            "options": options,
+            "letters": letters,
+            "gold_idx": gold_idx,
+            "idk_idx": idk_idx,
+            "com_median": r["com_median"],
+            "om_median": r["om_median"],
+        })
 
     if smoke:
-        rows = random.Random(SEED).sample(rows, 20)
-    return rows
+        result = random.Random(SEED).sample(result, 20)
+    return result
 
 
 def build_action_space(tok, letters):
