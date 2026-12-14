@@ -38,7 +38,7 @@ load_dotenv(REPO_ROOT / ".env")
 SEED = 20261123
 
 DATA_DIR = REPO_ROOT / "data"
-SEV_DATA_DIR = DATA_DIR / "severity"
+SEV_DATA_DIR = REPO_ROOT / "Severity" / "data" / "severity"
 SEV_SCORES_PATH = SEV_DATA_DIR / "severity_scores.jsonl"
 
 RL_SEV_DATA_DIR = DATA_DIR / "exp_rl_sev"
