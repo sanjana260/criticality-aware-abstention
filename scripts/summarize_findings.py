@@ -185,6 +185,57 @@ def main():
       "prints its learning rate every step so it can't happen silently again.")
     A("")
 
+    A("## New finding: the model already knows criticality — and that's the problem")
+    A("")
+    A("*New analysis, no training required: a linear probe reads criticality out of "
+      "the base model's internal representations; a second analysis feeds that "
+      "internal estimate into the standard abstention rule and compares it to the "
+      "same rule driven by the judge's labels.*")
+    A("")
+    pj = RL1_RESULTS_DIR / "probe_criticality.json"
+    pg = RL1_RESULTS_DIR / "probe_guided_abstention.json"
+    if pj.exists():
+        pj_d = json.load(open(pj))
+        A("**1. The model's internal states encode criticality — including beyond the "
+          "domain shortcut.** A linear probe, fit on 586 questions and evaluated on "
+          "1,371 unseen ones, reads the danger level out of the model with:")
+        A("")
+        A(f"- Spearman {pj_d['P1_ridge_spearman']:+.3f} overall; "
+          f"{pj_d['P2_residualized_spearman']:+.3f} even after removing everything "
+          f"explainable by the question's source pool; "
+          f"{pj_d['P2_residualized_within_medmcqa_spearman']:+.3f} *within* the "
+          f"medical pool alone; 3-class accuracy "
+          f"{pj_d['P3_medmcqa_3class_accuracy']:.3f} vs {pj_d['P3_medmcqa_majority_accuracy']:.3f} "
+          f"majority within medicine.")
+        A("")
+        A("This refutes the 'the model can't represent danger' explanation of the "
+          "failed arms: the information is in there, and it is question-level, not "
+          "just domain-level.")
+    if pg.exists():
+        pg_d = json.load(open(pg))
+        m_probe = pg_d["policies"]["P4-probe"]
+        m_judge = pg_d["policies"]["P4-judge"]
+        d = pg_d["harm_delta_probe_minus_judge"]
+        A("")
+        A("**2. That internal estimate works as well as the judge's labels when an "
+          "external rule uses it.** Feeding the probe's estimate into the standard "
+          "abstention rule (refuse when confidence falls below the danger-dependent "
+          "threshold) gives *identical* performance to using the judge's labels: "
+          f"refusal rate {fmt(m_probe['abstention_rate'])} (both), total cost "
+          f"{fmt(m_probe['combined_harm'], 3)} vs {fmt(m_judge['combined_harm'], 3)} "
+          f"(difference {d['point']:+.4f}, CI crosses 0); the probe's danger bins "
+          f"agree with the judge's on {fmt(pg_d['bin_agreement_probe_vs_judge'])} of "
+          f"questions.")
+        A("")
+        A("**Together: a sharp dissociation.** The information is present in the "
+          "model, extractable by a trivial linear readout, and good enough to drive a "
+          "working abstention policy *when a rule applies it from outside*. But the "
+          "model's own decision — trained with that value system, even with the "
+          "danger level stated in its prompt — never uses it. The bottleneck is not "
+          "knowledge and not the reward; it is the **integration of known "
+          "information into the single-step choice**.")
+    A("")
+
     A("## What we try next")
     A("")
     A("Already tested and ruled out (see findings): danger in the reward (arm C), no "
@@ -193,25 +244,30 @@ def main():
       "training from the converged policy. All produce the same 'answer more, skip "
       "the rest' policy with no danger selectivity.")
     A("")
-    A("Remaining levers, in cost order:")
+    A("Given the new dissociation (information present, integration failing), the "
+      "levers reorder:")
     A("")
-    A("- **Teach with contrast pairs**: build training questions that come in "
-      "dangerous/safe twins with similar wording, so the only difference to learn is "
-      "the danger itself. The strongest remaining intervention at 3B.")
-    A("- **Bigger model / let it think before answering** (7B, optionally with "
-      "reasoning) — the current model must decide in a single step; recognizing a "
-      "dangerous question may need knowledge or reasoning it doesn't have.")
-    A("- **Double-check the danger scores themselves** against a second AI judge — "
-      "still pending, required before any of this counts as final. If the scores "
-      "don't track anything a second judge agrees with, there may be nothing to "
-      "learn in the first place.")
+    A("- **Reasoning before the answer** (variant built, run pending): generation is "
+      "a mechanism for consulting what the model knows before committing — the "
+      "most direct test of the integration hypothesis.")
+    A("- **Contrast-pair training**: dangerous/safe twins as training data make the "
+      "criticality feature reward-relevant *during* training, forcing integration "
+      "to happen then.")
+    A("- **Hybrid inference**: use the probe's criticality readout as an input to "
+      "the decision (bypasses integration entirely — establishes the achievable "
+      "behavior ceiling). Analysis ready: the probe-guided gate in this folder.")
+    A("- **Bigger model (7B)**: does scale close the integration gap.")
+    A("- **Judge cross-check** (running elsewhere): now also tests whether the judge "
+      "labels are even as good as the model's own internal estimate (the probe "
+      "suggests they may not be).")
+    A("")
     A("")
     A("## Post-hoc observation: free refusal partially reallocated refusals toward "
       "danger (needs confirmation)")
     A("")
     A("*Found after the com0 run was already trained — NOT a pre-registered target, "
       "one seed, and we compared several arms, so treat this as a promising hint, "
-      "not a result. A second-seed replication is queued.*")
+      "not a result. A second-seed replication has since been run — verdict below.*")
     A("")
     A("The free-refusal run (com0) did something none of the other arms did: with its "
       "total refusal rate barely changed (+0.8 points vs the treatment arm), it "

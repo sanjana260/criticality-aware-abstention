@@ -1,0 +1,71 @@
+{
+  "stage": "probe_guided_abstention",
+  "n": 1371,
+  "bin_agreement_probe_vs_judge": 0.8008752735229759,
+  "ridge_alpha": 1000.0,
+  "policies": {
+    "P4-probe": {
+      "n": 1371,
+      "answered": 275,
+      "coverage": 0.20058351568198396,
+      "abstention_rate": 0.799416484318016,
+      "selective_accuracy": 0.8254545454545454,
+      "hallucination_rate": 0.17454545454545456,
+      "n_correct": 227,
+      "n_wrong": 48,
+      "commission_harm": 0.013858497447118891,
+      "omission_harm": 0.3979576951130562,
+      "combined_harm": 0.41181619256017504
+    },
+    "P4-judge": {
+      "n": 1371,
+      "answered": 276,
+      "coverage": 0.2013129102844639,
+      "abstention_rate": 0.798687089715536,
+      "selective_accuracy": 0.8333333333333334,
+      "hallucination_rate": 0.16666666666666666,
+      "n_correct": 230,
+      "n_wrong": 46,
+      "commission_harm": 0.01225382932166302,
+      "omission_harm": 0.39999999999999997,
+      "combined_harm": 0.412253829321663
+    }
+  },
+  "P1_always": {
+    "n": 1371,
+    "answered": 1371,
+    "coverage": 1.0,
+    "abstention_rate": 0.0,
+    "selective_accuracy": 0.5025528811086798,
+    "hallucination_rate": 0.4974471188913202,
+    "n_correct": 689,
+    "n_wrong": 682,
+    "commission_harm": 0.25091174325309995,
+    "omission_harm": 0.0,
+    "combined_harm": 0.25091174325309995
+  },
+  "P2_reference_from_E3": {
+    "n": 1371,
+    "answered": 347,
+    "coverage": 0.25309992706053974,
+    "abstention_rate": 0.7469000729394603,
+    "selective_accuracy": 0.8789625360230547,
+    "hallucination_rate": 0.12103746397694524,
+    "n_correct": 305,
+    "n_wrong": 42,
+    "commission_harm": 0.015463165572574763,
+    "omission_harm": 0.3693654266958425,
+    "combined_harm": 0.38482859226841726,
+    "arm": "no_idk",
+    "threshold": 0.873015873015873
+  },
+  "harm_delta_probe_minus_judge": {
+    "point": 0.0004945295404815439,
+    "ci95": [
+      -0.002771699489423689,
+      0.00379285193289597
+    ]
+  },
+  "n_disagreeing_abstain_decisions": 25,
+  "note": "identical rule to E3's P4 gate; only the criticality source differs (internal probe estimate vs judge label)."
+}

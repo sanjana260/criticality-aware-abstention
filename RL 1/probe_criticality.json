@@ -1,0 +1,15 @@
+{
+  "stage": "probe_criticality",
+  "n": 1957,
+  "n_train": 586,
+  "n_eval": 1371,
+  "B0_majority_bin_accuracy": 0.6061269146608315,
+  "B1_pool_mean_spearman": 0.8184690491627509,
+  "P1_ridge_spearman": 0.8184690491627509,
+  "P1_ridge_within1_accuracy": 0.8140043763676149,
+  "P2_residualized_spearman": 0.48500591536183585,
+  "P2_residualized_within_medmcqa_spearman": 0.6336005219661077,
+  "P3_medmcqa_3class_accuracy": 0.6127167630057804,
+  "P3_medmcqa_majority_accuracy": 0.5173410404624278,
+  "P3_medmcqa_spearman": 0.5139054053108554
+}

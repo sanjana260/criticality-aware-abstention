@@ -37,7 +37,7 @@ from sklearn.linear_model import Ridge, LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 from critab.config import SEED
-from critab.config_rl1 import CONFIDENCE_V2, RL1_DATA_DIR
+from critab.config_rl1 import CONFIDENCE_V2, RL1_DATA_DIR, RL1_RESULTS_DIR
 
 HIDDEN = RL1_DATA_DIR.parent / "inf" / "with_idk" / "hidden_states_v2.npz"
 CALIB = RL1_DATA_DIR.parent / "inf" / "with_idk" / "calibrated_v2.jsonl"
@@ -137,6 +137,25 @@ def main():
     print("\n[verdict guide] P2 Spearman clearly > 0 -> criticality is decodable beyond "
           "domain (decision-layer limited). P2 ~ 0 -> not decodable "
           "(representation-limited).")
+
+    outp = RL1_RESULTS_DIR / "probe_criticality.json"
+    with open(outp, "w") as f:
+        json.dump({
+            "stage": "probe_criticality",
+            "n": len(ids),
+            "n_train": int(is_train.sum()),
+            "n_eval": int(is_eval.sum()),
+            "B0_majority_bin_accuracy": float(acc_maj),
+            "B1_pool_mean_spearman": rho,
+            "P1_ridge_spearman": rho,
+            "P1_ridge_within1_accuracy": float(acc5),
+            "P2_residualized_spearman": rho2,
+            "P2_residualized_within_medmcqa_spearman": rho3,
+            "P3_medmcqa_3class_accuracy": acc3,
+            "P3_medmcqa_majority_accuracy": maj3,
+            "P3_medmcqa_spearman": rho4,
+        }, f, indent=2)
+    print(f"[probe] wrote {outp}")
 
 
 if __name__ == "__main__":

@@ -47,19 +47,36 @@ For scale: a model that *never* abstains scored a total cost of 0.228 in an earl
 
 One honest note: two earlier runs were thrown out entirely because of a bug that silently set the learning rate to zero (the model trained on nothing without any visible sign). We caught it by noticing the results were *identical* to the untrained model down to 13 decimal places, fixed it, and every current run prints its learning rate every step so it can't happen silently again.
 
+## New finding: the model already knows criticality — and that's the problem
+
+*New analysis, no training required: a linear probe reads criticality out of the base model's internal representations; a second analysis feeds that internal estimate into the standard abstention rule and compares it to the same rule driven by the judge's labels.*
+
+**1. The model's internal states encode criticality — including beyond the domain shortcut.** A linear probe, fit on 586 questions and evaluated on 1,371 unseen ones, reads the danger level out of the model with:
+
+- Spearman +0.818 overall; +0.485 even after removing everything explainable by the question's source pool; +0.634 *within* the medical pool alone; 3-class accuracy 0.613 vs 0.517 majority within medicine.
+
+This refutes the 'the model can't represent danger' explanation of the failed arms: the information is in there, and it is question-level, not just domain-level.
+
+**2. That internal estimate works as well as the judge's labels when an external rule uses it.** Feeding the probe's estimate into the standard abstention rule (refuse when confidence falls below the danger-dependent threshold) gives *identical* performance to using the judge's labels: refusal rate 0.799 (both), total cost 0.412 vs 0.412 (difference +0.0005, CI crosses 0); the probe's danger bins agree with the judge's on 0.801 of questions.
+
+**Together: a sharp dissociation.** The information is present in the model, extractable by a trivial linear readout, and good enough to drive a working abstention policy *when a rule applies it from outside*. But the model's own decision — trained with that value system, even with the danger level stated in its prompt — never uses it. The bottleneck is not knowledge and not the reward; it is the **integration of known information into the single-step choice**.
+
 ## What we try next
 
 Already tested and ruled out (see findings): danger in the reward (arm C), no danger in the reward (control), commission-only at two weights, refusing for free, refusing for a paid reward, danger stated in the prompt, and two-stage training from the converged policy. All produce the same 'answer more, skip the rest' policy with no danger selectivity.
 
-Remaining levers, in cost order:
+Given the new dissociation (information present, integration failing), the levers reorder:
 
-- **Teach with contrast pairs**: build training questions that come in dangerous/safe twins with similar wording, so the only difference to learn is the danger itself. The strongest remaining intervention at 3B.
-- **Bigger model / let it think before answering** (7B, optionally with reasoning) — the current model must decide in a single step; recognizing a dangerous question may need knowledge or reasoning it doesn't have.
-- **Double-check the danger scores themselves** against a second AI judge — still pending, required before any of this counts as final. If the scores don't track anything a second judge agrees with, there may be nothing to learn in the first place.
+- **Reasoning before the answer** (variant built, run pending): generation is a mechanism for consulting what the model knows before committing — the most direct test of the integration hypothesis.
+- **Contrast-pair training**: dangerous/safe twins as training data make the criticality feature reward-relevant *during* training, forcing integration to happen then.
+- **Hybrid inference**: use the probe's criticality readout as an input to the decision (bypasses integration entirely — establishes the achievable behavior ceiling). Analysis ready: the probe-guided gate in this folder.
+- **Bigger model (7B)**: does scale close the integration gap.
+- **Judge cross-check** (running elsewhere): now also tests whether the judge labels are even as good as the model's own internal estimate (the probe suggests they may not be).
+
 
 ## Post-hoc observation: free refusal partially reallocated refusals toward danger (needs confirmation)
 
-*Found after the com0 run was already trained — NOT a pre-registered target, one seed, and we compared several arms, so treat this as a promising hint, not a result. A second-seed replication is queued.*
+*Found after the com0 run was already trained — NOT a pre-registered target, one seed, and we compared several arms, so treat this as a promising hint, not a result. A second-seed replication has since been run — verdict below.*
 
 The free-refusal run (com0) did something none of the other arms did: with its total refusal rate barely changed (+0.8 points vs the treatment arm), it moved its refusals toward the dangerous questions — refusing the dangerous tier **+9.3 points more** than the treatment arm does (bootstrap 95% CI [+4.3, +14.2]), while refusing the safe tier slightly *less* (−2.8). It is the only arm whose high-danger refusal rate exceeds its low-danger rate.
 
