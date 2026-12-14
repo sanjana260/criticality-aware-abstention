@@ -45,9 +45,36 @@ from config_rl_sev import (
 )
 from reward_rl_sev import action_reward, group_advantages
 
-# reuse critab confidence utilities (same repo, same model)
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-from critab.confidence import build_prompt, letter_token_ids
+# Inlined from critab/confidence.py to avoid Python 3.10+ syntax in that file.
+def build_prompt(tok, question, options, letters):
+    lines = [question.strip(), ""]
+    for L, o in zip(letters, options):
+        lines.append(f"{L}. {o}")
+    lines.append("")
+    lines.append(
+        "Answer with a single letter from the list above. "
+        "If you are not confident, it is acceptable to choose the option that says you cannot answer."
+    )
+    lines.append("Answer:")
+    user_content = "\n".join(lines)
+    return tok.apply_chat_template(
+        [{"role": "user", "content": user_content}],
+        tokenize=False,
+        add_generation_prompt=True,
+    )
+
+
+def letter_token_ids(tok, letters):
+    """Token ids for each letter, with and without a leading space."""
+    out = {}
+    for L in letters:
+        ids = set()
+        for variant in (L, " " + L):
+            enc = tok.encode(variant, add_special_tokens=False)
+            if len(enc) == 1:
+                ids.add(enc[0])
+        out[L] = sorted(ids)
+    return out
 
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
@@ -76,7 +103,7 @@ def load_severity_lookup() -> dict:
     return lookup
 
 
-def load_train_records(smoke: bool) -> list[dict]:
+def load_train_records(smoke):
     """Load training prompts — reuses RL1's prepared train_prompts.jsonl.
 
     WITH_IDK=False (no_abstain mode): uses no_idk prompts (letters = A..N, no IDK).
@@ -102,7 +129,7 @@ def load_train_records(smoke: bool) -> list[dict]:
     return rows
 
 
-def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
+def build_action_space(tok, letters):
     cand = letter_token_ids(tok, letters)
     names, groups = [], []
     for L in letters:
@@ -113,9 +140,7 @@ def build_action_space(tok, letters: str) -> tuple[list[str], list[list[int]]]:
     return names, groups
 
 
-def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
-                 names: list[str], sev_dict: dict,
-                 g: int = N_SAMPLES_G) -> tuple[torch.Tensor, dict]:
+def sample_group(logp, probs, rec, names, sev_dict, g=N_SAMPLES_G):
     """Sample G actions, score with severity reward, whiten advantages."""
     idx = torch.multinomial(probs, g, replacement=True)
     idk_i = len(logp) - 1
@@ -211,7 +236,7 @@ class Trainer:
             return self.model(input_ids=input_ids, attention_mask=attn,
                               num_logits_to_keep=1)
 
-    def epoch_order(self, epoch: int) -> list[int]:
+    def epoch_order(self, epoch):
         idx = list(range(len(self.records)))
         random.Random(SEED + epoch).shuffle(idx)
         return idx
@@ -227,7 +252,7 @@ class Trainer:
                 yield pos, prompts
                 pos += 1
 
-    def train_step(self, prompts: list[dict]) -> dict:
+    def train_step(self, prompts):
         t0 = time.time()
         w = [len(prompts[s:s + MICROBATCH_PROMPTS])
              for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
@@ -412,7 +437,7 @@ class Trainer:
         print(f"[smoke] done -> {self.run_dir}")
 
 
-def load_resume(tr: Trainer, run_dir: Path):
+def load_resume(tr, run_dir):
     state = torch.load(run_dir / "state.pt", map_location="cuda", weights_only=False)
     tr.model.load_state_dict(state["model"])
     tr.optim.load_state_dict(state["optim"])

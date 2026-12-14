@@ -94,7 +94,7 @@ def action_reward(
                      "in config_rl_sev.py.")
 
 
-def group_advantages(rewards: list[float]) -> list[float]:
+def group_advantages(rewards):
     """GRPO-style group whitening: A_i = (r_i - mean) / (sd + ADV_EPS).
 
     All-equal group (sd == 0) → zero advantages; dead group contributes
