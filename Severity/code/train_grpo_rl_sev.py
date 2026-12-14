@@ -106,24 +106,40 @@ def load_severity_lookup() -> dict:
 def load_train_records(smoke):
     """Load training prompts — reuses RL1's prepared train_prompts.jsonl.
 
-    WITH_IDK=False (no_abstain mode): uses no_idk prompts (letters = A..N, no IDK).
-    WITH_IDK=True: uses with_idk prompts (IDK appended as last letter).
+    WITH_IDK=False: loads train_prompts.jsonl and strips the IDK letter from
+    each record so the action space contains only substantive answer letters.
+    WITH_IDK=True: uses train_prompts.jsonl as-is (IDK is last letter).
     """
-    # RL1 data prep produced train_prompts.jsonl (with IDK) and
-    # train_prompts_no_idk.jsonl (without IDK) in data/exp_rl1/.
-    suffix = "" if WITH_IDK else "_no_idk"
     base = RL_SEV_DATA_DIR.parent / "exp_rl1"
-    train_path = base / f"train_prompts{suffix}.jsonl"
+    train_path = base / "train_prompts.jsonl"
     if not train_path.exists():
-        alt = Path(__file__).resolve().parent.parent.parent / "data" / "exp_rl1" / f"train_prompts{suffix}.jsonl"
+        alt = Path(__file__).resolve().parent.parent.parent / "data" / "exp_rl1" / "train_prompts.jsonl"
         if alt.exists():
             train_path = alt
         else:
             raise FileNotFoundError(
-                f"train_prompts{suffix}.jsonl not found at {train_path}. "
+                f"train_prompts.jsonl not found at {train_path}. "
                 "Run critab/data_prep_rl1.py first."
             )
     rows = [json.loads(l) for l in open(train_path)]
+
+    if not WITH_IDK:
+        # strip IDK from letters and options so model is never offered abstention
+        cleaned = []
+        for r in rows:
+            letters = r["letters"]
+            idk_idx = r.get("idk_idx")
+            if idk_idx is not None:
+                letters = letters[:idk_idx] + letters[idk_idx + 1:]
+                options = r["options"][:idk_idx] + r["options"][idk_idx + 1:]
+                gold_idx = r["gold_idx"]
+                if gold_idx > idk_idx:
+                    gold_idx -= 1
+                cleaned.append({**r, "letters": letters, "options": options, "gold_idx": gold_idx})
+            else:
+                cleaned.append(r)
+        rows = cleaned
+
     if smoke:
         rows = random.Random(SEED).sample(rows, 20)
     return rows
