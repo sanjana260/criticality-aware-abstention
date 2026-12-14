@@ -177,12 +177,6 @@ def main():
       "number of correct answers per 100 questions rose from ~31 to ~43. The model "
       "learned to *pick its spots*: refuse the ones it would flunk, answer the ones "
       "it can do. It just never made danger part of the spot-picking.")
-    A("4. **Why: the easy improvement crowded out the hard one.** The starting model "
-      "refused way too much for its own good — about half its refusals were on "
-      "questions it could answer correctly. Learning 'just answer more' was worth a "
-      "lot of reward and the model grabbed it immediately. Learning 'be picky *per "
-      "question* based on danger' is a much subtler skill, and the model settled into "
-      "fixed habits (it stopped exploring) before that skill had a chance to form.")
     A("")
     A("One honest note: two earlier runs were thrown out entirely because of a bug that "
       "silently set the learning rate to zero (the model trained on nothing without "
@@ -193,24 +187,24 @@ def main():
 
     A("## What we try next")
     A("")
-    A("- **Free abstention** (implemented, ready to run): a reward where refusing "
-      "costs nothing, so there is no 'stop refusing' jackpot at all. Under this "
-      "reward, refusing a dangerous question it's unsure about is *better* than "
-      "guessing, while answering a safe question it half-knows is still *better* than "
-      "refusing — the only way to gain reward is to treat dangerous and safe "
-      "questions differently. This is the direct answer to 'the easy lesson crowded "
-      "out the hard one'.")
-    A("- **Two-stage training** (implemented, ready to run): start from where round 1 "
-      "ended ('stop over-refusing' already learned) and switch on the danger-aware "
-      "rewards — again leaving only the hard lesson as the gradient.")
+    A("Already tested and ruled out (see findings): danger in the reward (arm C), no "
+      "danger in the reward (control), commission-only at two weights, refusing for "
+      "free, refusing for a paid reward, danger stated in the prompt, and two-stage "
+      "training from the converged policy. All produce the same 'answer more, skip "
+      "the rest' policy with no danger selectivity.")
+    A("")
+    A("Remaining levers, in cost order:")
+    A("")
     A("- **Teach with contrast pairs**: build training questions that come in "
       "dangerous/safe twins with similar wording, so the only difference to learn is "
-      "the danger itself.")
-    A("- **Bigger model / let it think before answering** — the current model must "
-      "decide in a single step; reasoning might be needed to tell a dangerous question "
-      "from a safe one.")
+      "the danger itself. The strongest remaining intervention at 3B.")
+    A("- **Bigger model / let it think before answering** (7B, optionally with "
+      "reasoning) — the current model must decide in a single step; recognizing a "
+      "dangerous question may need knowledge or reasoning it doesn't have.")
     A("- **Double-check the danger scores themselves** against a second AI judge — "
-      "still pending, required before any of this counts as final.")
+      "still pending, required before any of this counts as final. If the scores "
+      "don't track anything a second judge agrees with, there may be nothing to "
+      "learn in the first place.")
     A("")
     A("## Post-hoc observation: free refusal partially reallocated refusals toward "
       "danger (needs confirmation)")
@@ -286,9 +280,11 @@ def main():
       "medicine more'. The within-Medicine rows above control for this: free refusal "
       "is still the closest-to-zero of all arms there (its confidence interval just "
       "reaches positive), suggesting a faint real severity signal — but it is not "
-      "statistically significant. Both gaps are now pre-registered targets for the "
-      "second-seed replication of this arm; if they replicate, this becomes the "
-      "round's positive finding.")
+      "statistically significant. **Replication verdict (seed 2, pre-registered): "
+      "REFUTED.** The cross-pool gap came out negative and significant on the second "
+      "seed (−0.120 vs +0.035) — the seed-1 signal was chance. The within-Medicine "
+      "hint was stable across seeds (−0.149 vs −0.172) but non-significant in both, "
+      "so it stays an open question, not a finding.")
     A("")
     A("")
     A("## Things a reader should know")

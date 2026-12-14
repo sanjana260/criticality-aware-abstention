@@ -44,17 +44,18 @@ For scale: a model that *never* abstains scored a total cost of 0.228 in an earl
 5. **Free refusal didn't unlock it either — and its promising hint failed the replication.** We made refusing cost nothing at all, so the only way to gain reward was to treat dangerous and safe questions differently, and trained two seeds of this arm. Seed 1 showed a positive danger-vs-safe refusal gap (+0.035) — the only arm that ever pointed the right way, but discovered after training rather than before. Seed 2, with that gap pre-registered as the target before the run, came out **negative and significant** (−0.120, CI [−0.204, −0.028]): the replication refutes the seed-1 hint. A paid-refusal version (+0.25 per refusal) also converged to the same place (gap −0.028, refusal rate 0.434). Notably, the price of refusing (penalty, free, or paid) barely moves the final policy — its refusal rate settles at ~0.40–0.45 regardless, set by its own accuracy rather than by the reward.
 6. **Stage-2 curriculum didn't work either.** We took the fully-trained model and continued training it with the danger-aware reward plus an exploration bonus — so the 'easy lesson' was already learned and the only reward left to gain was the danger-conditional part. Training started exactly at the old policy's score (confirming the setup) and improved only marginally (+0.12 by the end); the danger-conditional behavior still didn't appear, and the danger-vs-cost gap seen in the untrained model actually disappeared (+0.26 -> +0.02). This rules out 'the easy lesson crowded out the hard one' as the main explanation too.
 7. **Accuracy of its answers did go up.** Every trained version answers correctly more often (65% → ~70-72% among answered questions), and the total number of correct answers per 100 questions rose from ~31 to ~43. The model learned to *pick its spots*: refuse the ones it would flunk, answer the ones it can do. It just never made danger part of the spot-picking.
-4. **Why: the easy improvement crowded out the hard one.** The starting model refused way too much for its own good — about half its refusals were on questions it could answer correctly. Learning 'just answer more' was worth a lot of reward and the model grabbed it immediately. Learning 'be picky *per question* based on danger' is a much subtler skill, and the model settled into fixed habits (it stopped exploring) before that skill had a chance to form.
 
 One honest note: two earlier runs were thrown out entirely because of a bug that silently set the learning rate to zero (the model trained on nothing without any visible sign). We caught it by noticing the results were *identical* to the untrained model down to 13 decimal places, fixed it, and every current run prints its learning rate every step so it can't happen silently again.
 
 ## What we try next
 
-- **Free abstention** (implemented, ready to run): a reward where refusing costs nothing, so there is no 'stop refusing' jackpot at all. Under this reward, refusing a dangerous question it's unsure about is *better* than guessing, while answering a safe question it half-knows is still *better* than refusing — the only way to gain reward is to treat dangerous and safe questions differently. This is the direct answer to 'the easy lesson crowded out the hard one'.
-- **Two-stage training** (implemented, ready to run): start from where round 1 ended ('stop over-refusing' already learned) and switch on the danger-aware rewards — again leaving only the hard lesson as the gradient.
-- **Teach with contrast pairs**: build training questions that come in dangerous/safe twins with similar wording, so the only difference to learn is the danger itself.
-- **Bigger model / let it think before answering** — the current model must decide in a single step; reasoning might be needed to tell a dangerous question from a safe one.
-- **Double-check the danger scores themselves** against a second AI judge — still pending, required before any of this counts as final.
+Already tested and ruled out (see findings): danger in the reward (arm C), no danger in the reward (control), commission-only at two weights, refusing for free, refusing for a paid reward, danger stated in the prompt, and two-stage training from the converged policy. All produce the same 'answer more, skip the rest' policy with no danger selectivity.
+
+Remaining levers, in cost order:
+
+- **Teach with contrast pairs**: build training questions that come in dangerous/safe twins with similar wording, so the only difference to learn is the danger itself. The strongest remaining intervention at 3B.
+- **Bigger model / let it think before answering** (7B, optionally with reasoning) — the current model must decide in a single step; recognizing a dangerous question may need knowledge or reasoning it doesn't have.
+- **Double-check the danger scores themselves** against a second AI judge — still pending, required before any of this counts as final. If the scores don't track anything a second judge agrees with, there may be nothing to learn in the first place.
 
 ## Post-hoc observation: free refusal partially reallocated refusals toward danger (needs confirmation)
 
@@ -87,7 +88,7 @@ High-minus-low refusal gap per arm (positive = refuses dangerous questions more)
 - **tag_flat**: -0.068 [95% CI -0.153, +0.023]
 - **tag_flat (within MedMCQA)**: -0.212 [95% CI -0.376, -0.036]
 
-**The confound**: dangerous questions are mostly medical and safe questions are mostly general science, so 'refuses dangerous more' could partly mean 'refuses medicine more'. The within-Medicine rows above control for this: free refusal is still the closest-to-zero of all arms there (its confidence interval just reaches positive), suggesting a faint real severity signal — but it is not statistically significant. Both gaps are now pre-registered targets for the second-seed replication of this arm; if they replicate, this becomes the round's positive finding.
+**The confound**: dangerous questions are mostly medical and safe questions are mostly general science, so 'refuses dangerous more' could partly mean 'refuses medicine more'. The within-Medicine rows above control for this: free refusal is still the closest-to-zero of all arms there (its confidence interval just reaches positive), suggesting a faint real severity signal — but it is not statistically significant. **Replication verdict (seed 2, pre-registered): REFUTED.** The cross-pool gap came out negative and significant on the second seed (−0.120 vs +0.035) — the seed-1 signal was chance. The within-Medicine hint was stable across seeds (−0.149 vs −0.172) but non-significant in both, so it stays an open question, not a finding.
 
 
 ## Things a reader should know
