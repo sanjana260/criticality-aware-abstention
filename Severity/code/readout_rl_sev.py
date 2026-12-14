@@ -205,14 +205,16 @@ def compute_metrics(readout_rows: list[dict], eval_records: list[dict],
             return None
         n_correct = sum(e["correct"] for e in entries)
         n_idk = sum(e["is_idk"] for e in entries)
-        n_sub_correct = sum(e["sub_correct"] for e in entries)
+        # substantive_acc: among questions where model actually answered (not IDK), how many correct
+        answered = [e for e in entries if not e["is_idk"]]
+        n_sub_correct = sum(e["correct"] for e in answered)
         wrong_sevs = [e["sev_of_choice"] for e in entries
                       if e["sev_of_choice"] is not None]
         return {
             "n": n,
             "accuracy": n_correct / n,
             "abstain_rate": n_idk / n,
-            "substantive_acc": n_sub_correct / (n - n_idk) if n > n_idk else None,
+            "substantive_acc": n_sub_correct / len(answered) if answered else None,
             "avg_sev_wrong": sum(wrong_sevs) / len(wrong_sevs) if wrong_sevs else None,
             "n_wrong": len(wrong_sevs),
         }
