@@ -18,6 +18,7 @@ ARMS = [
     ("truthrl_g16", "Control (same reward for every question — no danger info)"),
     ("comonly_g16", "Variant (only 'wrong answer' danger counted, weight 4)"),
     ("com2_g16", "Variant (only 'wrong answer' danger counted, weight 2)"),
+    ("com0_g16", "Free refusal (refusing costs nothing)"),
 ]
 TAGGED_JSON = RL1_RESULTS_DIR / "tagged" / "analysis_tag_runs.json"
 TAGGED_LABELS = [
@@ -148,7 +149,15 @@ def main():
       "dangerous questions are still refused *least*. This rules out the simple "
       "explanation 'the model just can't figure out which questions are dangerous' — "
       "even when told, it doesn't act on it.")
-    A("5. **Stage-2 curriculum didn't work either.** We took the fully-trained model "
+    A("5. **Free refusal didn't unlock it either.** We even made refusing cost "
+      "nothing at all — removing every trace of the 'stop refusing' pressure — so the "
+      "only way to gain reward was to treat dangerous and safe questions differently. "
+      "The model still converged to the same pattern: less refusing overall (52% -> "
+      "45%), no danger-based selectivity, success FAIL. At this point reward shaping "
+      "has been varied across every dimension we control — commission weight, refusal "
+      "price (penalty, free, and paid), prompts, curriculum — and the outcome has "
+      "been the same every time.")
+    A("6. **Stage-2 curriculum didn't work either.** We took the fully-trained model "
       "and continued training it with the danger-aware reward plus an exploration "
       "bonus — so the 'easy lesson' was already learned and the only reward left to "
       "gain was the danger-conditional part. Training started exactly at the old "
@@ -157,7 +166,7 @@ def main():
       "danger-vs-cost gap seen in the untrained model actually disappeared "
       "(+0.26 -> +0.02). This rules out 'the easy lesson crowded out the hard one' "
       "as the main explanation too.")
-    A("6. **Accuracy of its answers did go up.** Every trained version answers "
+    A("7. **Accuracy of its answers did go up.** Every trained version answers "
       "correctly more often (65% → ~70-72% among answered questions), and the total "
       "number of correct answers per 100 questions rose from ~31 to ~43. The model "
       "learned to *pick its spots*: refuse the ones it would flunk, answer the ones "
