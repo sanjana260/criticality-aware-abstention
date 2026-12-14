@@ -61,6 +61,14 @@ REMOTE=$(git rev-parse "origin/${BRANCH}" 2>/dev/null || echo "$LOCAL")
 if [ "$LOCAL" != "$REMOTE" ]; then
   # is anything locally modified (tracked files)? rebase would refuse or, on
   # untracked duplicates, overwrite — either way we stop and show, not clean.
+  # the parity gate rewrites parity_report.json on every run — a living
+  # artifact with no per-run data, so always discard its local modification
+  # rather than blocking every push on it. Any OTHER modification still stops
+  # the script.
+  if [ -n "$(git status --porcelain --untracked-files=no         -- data/exp_rl1/parity/parity_report.json)" ]; then
+    echo "discarding regenerable local mod: data/exp_rl1/parity/parity_report.json"
+    git restore data/exp_rl1/parity/parity_report.json
+  fi
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo "FATAL: you have local modifications to tracked files:" >&2
     git status --short --untracked-files=no >&2
