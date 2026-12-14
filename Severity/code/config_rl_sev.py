@@ -66,11 +66,11 @@ BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 #   "severity_only"— IDK offered;      r(wrong) = -LAMBDA_SEV*(severity/5); WITH_IDK must be True
 #   "combined"     — IDK offered;      r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5); WITH_IDK must be True
 #   "flat"         — IDK offered;      r(wrong) = -1  (RL0 sanity check); WITH_IDK must be True
-REWARD_MODE = "no_abstain"
+REWARD_MODE = "severity_only"
 
 # Whether to include IDK as an answer option in training prompts.
 # Must be False for "no_abstain", True for all other modes.
-WITH_IDK = False
+WITH_IDK = True
 
 # Scale for the wrong-answer penalty.
 # severity_only : r(wrong) = -LAMBDA_SEV * (severity / 5)
