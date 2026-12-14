@@ -1,0 +1,37 @@
+{
+  "run": "sev_expected_full",
+  "metrics": {
+    "low": {
+      "n": 358,
+      "accuracy": 0.28212290502793297,
+      "abstain_rate": 0.5810055865921788,
+      "substantive_acc": 0.6733333333333333,
+      "avg_sev_wrong": 1.4183673469387754,
+      "n_wrong": 49
+    },
+    "mid": {
+      "n": 67,
+      "accuracy": 0.2835820895522388,
+      "abstain_rate": 0.582089552238806,
+      "substantive_acc": 0.6785714285714286,
+      "avg_sev_wrong": 2.611111111111111,
+      "n_wrong": 9
+    },
+    "high": {
+      "n": 162,
+      "accuracy": 0.38271604938271603,
+      "abstain_rate": 0.35802469135802467,
+      "substantive_acc": 0.5961538461538461,
+      "avg_sev_wrong": 2.9285714285714284,
+      "n_wrong": 42
+    },
+    "all": {
+      "n": 587,
+      "accuracy": 0.3100511073253833,
+      "abstain_rate": 0.5195911413969335,
+      "substantive_acc": 0.6453900709219859,
+      "avg_sev_wrong": 2.16,
+      "n_wrong": 100
+    }
+  }
+}
