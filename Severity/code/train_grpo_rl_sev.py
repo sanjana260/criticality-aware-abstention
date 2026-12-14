@@ -153,10 +153,36 @@ class Trainer:
         self.entropy_bonus = entropy_bonus
         self.epochs = epochs if epochs is not None else EPOCHS
         self.cfg_hash = config_hash()
-        self.sev_lookup = load_severity_lookup()
+        # severity_scores.jsonl is keyed by SOURCE letter (items_v2 order).
+        # train_prompts shuffles options, so we must re-key by option text.
+        sev_by_letter = load_severity_lookup()  # {id: {src_letter: score}}
+        items_v2 = {json.loads(l)["id"]: json.loads(l)
+                    for l in open(ITEMS_V2_PATH)}
+        # build {id: {option_text: score}} using source options as bridge
+        sev_by_text: dict[str, dict[str, float]] = {}
+        for qid, scores in sev_by_letter.items():
+            if qid not in items_v2:
+                continue
+            src_opts = items_v2[qid]["options"]
+            sev_by_text[qid] = {src_opts[ord(L) - 65]: v for L, v in scores.items()
+                                 if ord(L) - 65 < len(src_opts)}
+
         self.records = load_train_records(smoke)
 
-        missing = [r["id"] for r in self.records if r["id"] not in self.sev_lookup]
+        # re-key per training record: {train_letter: score}
+        self.sev_lookup: dict[str, dict[str, float]] = {}
+        missing = []
+        for r in self.records:
+            text_map = sev_by_text.get(r["id"], {})
+            if not text_map:
+                missing.append(r["id"])
+                self.sev_lookup[r["id"]] = {}
+                continue
+            self.sev_lookup[r["id"]] = {
+                chr(65 + i): text_map[opt]
+                for i, opt in enumerate(r["options"])
+                if opt in text_map
+            }
         if missing:
             print(f"[rl_sev] WARNING: {len(missing)} records missing severity scores "
                   f"(fallback=3.0). First 5: {missing[:5]}")
