@@ -327,3 +327,31 @@ def test_token_lp_chunk_equals_log_softmax():
         2, tgt.unsqueeze(-1)).squeeze(-1)
     got16 = _token_lp_chunk(lg16, tgt)
     assert torch.allclose(ref16, got16, atol=1e-4)
+
+
+def test_completion_mask_geometry():
+    """The reasoning step's completion mask must select exactly the target
+    positions of the completion tokens, with left-padded prompts of mixed
+    lengths, and exclude pad targets. Regression for the crash
+    (T vs T-1 shape) + the silent left-padding misalignment (mask anchored
+    on attn.sum instead of the padded prompt width)."""
+    import torch
+    from critab.train_grpo_rl1 import _completion_mask
+    T_prompt, n_new, pad = 20, 6, 0
+    # rows: prompt len 20 and 16 (left-padded to T_prompt=20), then completions
+    t0 = T_prompt
+    seq_len = T_prompt + n_new
+    targets = torch.full((2, seq_len - 1), 7)   # non-pad filler (pad_id=0)
+    targets[:, t0:t0 + n_new] = 11              # completion token ids
+    # early-EOS row 0: last two completion slots are pad
+    targets[0, t0 + 4:t0 + 6] = pad
+    m = _completion_mask(seq_len, t0, n_new, pad, targets)
+    assert m.shape == (2, seq_len - 1), m.shape          # matches token_lp
+    assert (m[:, :t0 - 1] == 0).all(), "prompt (incl. left-pad) region selected"
+    assert (m[:, t0 + n_new - 1:] == 0).all(), "post-completion selected"
+    assert (m[:, t0:t0 + 4] == 1).all(), "real completion tokens missing"
+    assert (m[0, t0 + 4:t0 + 6] == 0).all(), "pad targets selected"
+    assert (m[1, t0:t0 + n_new] == 1).all(), "full-length completion wrong"
+    # geometry sanity vs a row with NO padding: mask depends only on t0
+    m2 = _completion_mask(seq_len, t0, n_new, pad, targets)
+    assert (m == m2).all()

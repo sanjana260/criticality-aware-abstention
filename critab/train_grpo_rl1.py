@@ -68,6 +68,23 @@ def _token_lp_chunk(logits_slice: torch.Tensor,
     lg = logits_slice.float()
     return (lg.gather(2, targets_slice.unsqueeze(-1))
             - torch.logsumexp(lg, dim=-1, keepdim=True)).squeeze(-1)
+
+
+def _completion_mask(seq_len: int, t0: int, n_new: int, pad_id: int,
+                     targets: torch.Tensor) -> torch.Tensor:
+    """Mask selecting the completion-token log-probs from token_lp.
+
+    token_lp[:, j] is the log-prob of target position j+1, so the mask runs
+    over positions 1..seq_len-1 (seq_len-1 columns, matching token_lp). The
+    completions occupy absolute positions [t0, t0+n_new); prompts are
+    LEFT-padded, so the boundary is the padded prompt width t0, NOT the
+    per-row attn.sum. Pad targets (early-EOS samples) are excluded.
+    """
+    pos = torch.arange(1, seq_len, device=targets.device).unsqueeze(0)
+    return ((pos >= t0) & (pos < t0 + n_new)
+            & (targets != pad_id)).float()
+
+
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
 
@@ -388,9 +405,6 @@ class Trainer:
                            padding_side="left")
             input_ids = enc["input_ids"].to("cuda")
             attn = enc["attention_mask"].to("cuda")
-            # prompt token length per row (left padding -> same tail)
-            B = input_ids.shape[1] // 1
-            prompt_len = attn.sum(dim=1)  # [B]
             rep_ids = input_ids.repeat_interleave(N_SAMPLES_G, dim=0)
             rep_attn = attn.repeat_interleave(N_SAMPLES_G, dim=0)
             # --- sample completions (no grad; on-policy for this step) ---
@@ -419,11 +433,9 @@ class Trainer:
                     _token_lp_chunk, out.logits[sl, :-1, :], targets[sl],
                     use_reentrant=False))
             token_lp = torch.cat(lp_rows, dim=0)
-            plen = prompt_len.repeat_interleave(N_SAMPLES_G, dim=0)  # [B*G]
             n_new = completions.shape[1]
-            pos = torch.arange(full.shape[1], device=full.device).unsqueeze(0)
-            comp_mask = ((pos >= plen.unsqueeze(1))
-                         & (pos < (plen + n_new).unsqueeze(1))).float()
+            comp_mask = _completion_mask(full.shape[1], rep_ids.shape[1],
+                                         n_new, self.tok.pad_token_id, targets)
             seq_lp = (token_lp * comp_mask).sum(dim=1)  # [B*G] grad-carrying
             # --- rewards from parsed letters ---
             loss_terms, per = [], []
