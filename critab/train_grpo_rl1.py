@@ -121,9 +121,11 @@ def parse_answer(text: str, letters: str) -> str | None:
             if m.upper() in valid:
                 return m.upper()
         return None
-    for ch in reversed(text):
-        if ch.upper() in valid and ch.isalpha():
-            return ch.upper()
+    # no marker: last STANDALONE letter token (not letters inside words)
+    standalones = re.findall(r"(?<!\w)([A-Za-z])(?!\w)", text)
+    for m in reversed(standalones):
+        if m.upper() in valid:
+            return m.upper()
     return None
 
 
