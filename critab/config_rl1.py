@@ -135,7 +135,8 @@ REASONING_INSTRUCTION = (
 PARSE_FAIL_MAX = 0.05  # fraction of completions with no parseable answer -> pause
 
 
-def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS) -> str:
+def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS,
+                seed: int = SEED) -> str:
     """Stable hash of everything that must not drift between resume/restart."""
     payload = {
         "reward": {
@@ -151,6 +152,6 @@ def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS) -> s
             "entropy_bonus": entropy_bonus, "dtype": DTYPE,
         },
         "base_model": BASE_MODEL_ID,
-        "seed": SEED,
+        "seed": seed,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]

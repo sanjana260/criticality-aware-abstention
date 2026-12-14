@@ -88,11 +88,12 @@ def _completion_mask(seq_len: int, t0: int, n_new: int, pad_id: int,
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
 
-def load_train_records(smoke: bool, n_smoke: int = 20) -> list[dict]:
+def load_train_records(smoke: bool, n_smoke: int = 20,
+                       seed: int = SEED) -> list[dict]:
     from .config_rl1 import RL1_DATA_DIR
     rows = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
     if smoke:
-        rows = random.Random(SEED).sample(rows, n_smoke)
+        rows = random.Random(seed).sample(rows, n_smoke)
     return rows
 
 
@@ -186,7 +187,7 @@ class Trainer:
                  lambda_com: float | None = None, abstain_reward: float | None = None,
                  entropy_bonus: float = 0.0,
                  init_adapter: str | None = None, epochs: int | None = None,
-                 reasoning: bool = False):
+                 reasoning: bool = False, seed: int = SEED):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
@@ -196,11 +197,13 @@ class Trainer:
         self.init_adapter = init_adapter
         self.epochs = epochs if epochs is not None else EPOCHS
         self.reasoning = reasoning
-        self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus, epochs=self.epochs)
+        self.seed = seed
+        self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus,
+                                    epochs=self.epochs, seed=self.seed)
         self.reward_fn = get_reward(reward_spec, lambda_com,
                                     abstain_reward=abstain_reward)
         self.model_id = BASE_MODEL_ID
-        self.records = load_train_records(smoke)
+        self.records = load_train_records(smoke, seed=self.seed)
         self.tok = AutoTokenizer.from_pretrained(self.model_id)
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
@@ -276,7 +279,7 @@ class Trainer:
 
     def epoch_order(self, epoch: int) -> list[int]:
         idx = list(range(len(self.records)))
-        random.Random(SEED + epoch).shuffle(idx)
+        random.Random(self.seed + epoch).shuffle(idx)
         return idx
 
     def positions(self, n_steps: int):
@@ -556,7 +559,7 @@ class Trainer:
             "init_adapter": self.init_adapter,
             "reasoning": self.reasoning,
             "split_hash": split_hash,
-            "seed": SEED,
+            "seed": self.seed,
             "smoke": self.smoke,
             "n_records": len(self.records),
             "n_steps_planned": n_steps,
@@ -610,7 +613,7 @@ class Trainer:
         self.sched = get_linear_schedule_with_warmup(self.optim, 1, n_steps)
         log = open(self.run_dir / "train_log.jsonl", "a")
         order = list(range(len(self.records)))
-        random.Random(SEED).shuffle(order)
+        random.Random(self.seed).shuffle(order)
         per = max(1, len(order) // n_steps)
         for s in range(n_steps):
             prompts = [self.records[i] for i in order[s * per:(s + 1) * per]]
@@ -669,6 +672,10 @@ def main():
                          "armc_g16b/adapter_final or a direct path.")
     ap.add_argument("--epochs", type=int, default=None,
                     help="override training epochs (default: config EPOCHS).")
+    ap.add_argument("--seed", type=int, default=None,
+                    help="training RNG seed: epoch shuffling, smoke record "
+                         "sampling. Default: config SEED (20261123) so old "
+                         "manifests validate.")
     ap.add_argument("--reasoning", action="store_true",
                     help="reasoning variant: model writes one short sentence then "
                          "'Answer: X'; reward applies to the parsed letter.")
@@ -693,17 +700,21 @@ def main():
                  lambda_com=args.lambda_com, abstain_reward=args.abstain_reward,
                  entropy_bonus=args.entropy_bonus,
                  init_adapter=args.init_adapter, epochs=args.epochs,
-                 reasoning=args.reasoning)
+                 reasoning=args.reasoning, seed=args.seed)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
-    cfg_hash = config_hash(entropy_bonus=args.entropy_bonus, epochs=tr.epochs)
+    seed = args.seed if args.seed is not None else SEED
+    cfg_hash = config_hash(entropy_bonus=args.entropy_bonus, epochs=tr.epochs,
+                           seed=seed)
     if args.resume and (run_dir / "state.pt").exists():
         m_path = run_dir / "run_manifest.json"
         if m_path.exists():
             m = json.load(open(m_path))
             assert m.get("config_hash") == cfg_hash, \
                 f"config_hash mismatch: {m.get('config_hash')} vs {cfg_hash}"
+            assert m.get("seed", SEED) == seed, \
+                f"seed mismatch: {m.get('seed', SEED)} vs {seed}"
             assert m.get("git_sha") == git_sha(), \
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
             assert m.get("reward_spec", "r11c") == args.reward, \

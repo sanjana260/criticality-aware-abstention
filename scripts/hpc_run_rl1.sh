@@ -35,6 +35,7 @@ ABSTAIN="${ABSTAIN:-}"        # abstain payoff for com_only (e.g. 0, 0.25); empt
 ENTROPY_BONUS="${ENTROPY_BONUS:-}"  # e.g. 0.01; empty = off
 INIT_ADAPTER="${INIT_ADAPTER:-}"    # stage-2 curriculum init, e.g. armc_g16b/adapter_final
 EPOCHS="${EPOCHS:-}"                # override training epochs (default: config, 10)
+SEED="${SEED:-}"                    # training RNG seed (default: config, 20261123)
 REASONING="${REASONING:-}"          # set to 1 for the reasoning variant (generation)
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
@@ -58,10 +59,11 @@ if [ -n "${ABSTAIN}" ]; then REWARD_ARGS+=(--abstain-reward "${ABSTAIN}"); fi
 if [ -n "${ENTROPY_BONUS}" ]; then REWARD_ARGS+=(--entropy-bonus "${ENTROPY_BONUS}"); fi
 if [ -n "${INIT_ADAPTER}" ]; then REWARD_ARGS+=(--init-adapter "${INIT_ADAPTER}"); fi
 if [ -n "${EPOCHS}" ]; then REWARD_ARGS+=(--epochs "${EPOCHS}"); fi
+if [ -n "${SEED}" ]; then REWARD_ARGS+=(--seed "${SEED}"); fi
 if [ "${REASONING}" = "1" ]; then REWARD_ARGS+=(--reasoning); fi
 cd "$PROJECT"
 
-echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} node=$(hostname) ==="
+echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} seed=${SEED:-default} node=$(hostname) ==="
 nvidia-smi -L || true
 $PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
 
