@@ -357,10 +357,10 @@ def main(run_id: str):
           f"mean_p_idk {rl_m['mean_p_idk']:.3f} reward_proxy {rl_m['reward_spec_proxy']:.3f}")
     print(f"[eval] P3       abst {p3_m['abstention_rate']:.3f} "
           f"combined {p3_m['combined_harm']:.4f}")
-    print(f"[eval] tiers: {json.dumps({t: rl_tiers[t]['greedy_abstention']
-                                       for t in rl_tiers})}")
-    print(f"[eval] spearman pools: {json.dumps({p: round(v['spearman_com_pidk'], 3)
-                                              for p, v in rl_pools.items()})}")
+    _tier_abst = {t: rl_tiers[t]['greedy_abstention'] for t in rl_tiers}
+    print(f"[eval] tiers: {json.dumps(_tier_abst)}")
+    _spm_pools = {p: round(v['spearman_com_pidk'], 3) for p, v in rl_pools.items()}
+    print(f"[eval] spearman pools: {json.dumps(_spm_pools)}")
     div = asymmetry["trained"]["divergent"]
     div3 = asymmetry["untrained_p3"]["divergent"]
     print(f"[eval] divergent gap p_idk: trained {div['pooled_p_idk_gap']:+.3f} "
