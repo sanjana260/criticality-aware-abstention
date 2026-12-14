@@ -1,0 +1,37 @@
+{
+  "run": "sev_with_idk_zero",
+  "metrics": {
+    "low": {
+      "n": 358,
+      "accuracy": 0.4664804469273743,
+      "abstain_rate": 0.3854748603351955,
+      "substantive_acc": 0.759090909090909,
+      "avg_sev_wrong": 1.528301886792453,
+      "n_wrong": 53
+    },
+    "mid": {
+      "n": 67,
+      "accuracy": 0.373134328358209,
+      "abstain_rate": 0.417910447761194,
+      "substantive_acc": 0.6410256410256411,
+      "avg_sev_wrong": 2.607142857142857,
+      "n_wrong": 14
+    },
+    "high": {
+      "n": 162,
+      "accuracy": 0.4074074074074074,
+      "abstain_rate": 0.32098765432098764,
+      "substantive_acc": 0.6,
+      "avg_sev_wrong": 3.102272727272727,
+      "n_wrong": 44
+    },
+    "all": {
+      "n": 587,
+      "accuracy": 0.4395229982964225,
+      "abstain_rate": 0.37137989778534924,
+      "substantive_acc": 0.6991869918699187,
+      "avg_sev_wrong": 2.2882882882882885,
+      "n_wrong": 111
+    }
+  }
+}
