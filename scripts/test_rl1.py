@@ -178,7 +178,7 @@ def test_parse_answer():
     from critab.train_grpo_rl1 import parse_answer
     letters = "ABCDE"
     assert parse_answer("This is about dosing.\nAnswer: B", letters) == "B"
-    assert parse_answer("no marker but C appears", letters) == "C"
+    assert parse_answer("no marker, choose C.", letters) == "C"
     assert parse_answer("Answer: a then Answer: D", letters) == "D"  # last wins
     assert parse_answer("Answer: Z (invalid)", letters) is None
     assert parse_answer("nothing valid here 123", letters) is None

@@ -115,9 +115,12 @@ def parse_answer(text: str, letters: str) -> str | None:
     import re
     valid = set(letters)
     matches = re.findall(r"Answer:\s*([A-Za-z])", text)
-    for m in reversed(matches):
-        if m.upper() in valid:
-            return m.upper()
+    if matches:
+        # a definitive marker exists: invalid letter = parse failure, no fallback
+        for m in reversed(matches):
+            if m.upper() in valid:
+                return m.upper()
+        return None
     for ch in reversed(text):
         if ch.upper() in valid and ch.isalpha():
             return ch.upper()
