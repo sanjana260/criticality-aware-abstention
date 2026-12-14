@@ -14,6 +14,7 @@ from critab.config_rl1 import RL1_DATA_DIR, RL1_RESULTS_DIR  # noqa: E402
 
 ARMS = [
     ("armc_g16b", "Treatment (reward mentions how dangerous each question is)"),
+    ("armc_s2", "Stage-2: treatment reward applied to the already-trained model, + exploration bonus"),
     ("truthrl_g16", "Control (same reward for every question — no danger info)"),
     ("comonly_g16", "Variant (only 'wrong answer' danger counted, weight 4)"),
     ("com2_g16", "Variant (only 'wrong answer' danger counted, weight 2)"),
@@ -147,7 +148,16 @@ def main():
       "dangerous questions are still refused *least*. This rules out the simple "
       "explanation 'the model just can't figure out which questions are dangerous' — "
       "even when told, it doesn't act on it.")
-    A("5. **Accuracy of its answers did go up.** Every trained version answers "
+    A("5. **Stage-2 curriculum didn't work either.** We took the fully-trained model "
+      "and continued training it with the danger-aware reward plus an exploration "
+      "bonus — so the 'easy lesson' was already learned and the only reward left to "
+      "gain was the danger-conditional part. Training started exactly at the old "
+      "policy's score (confirming the setup) and improved only marginally (+0.12 by "
+      "the end); the danger-conditional behavior still didn't appear, and the "
+      "danger-vs-cost gap seen in the untrained model actually disappeared "
+      "(+0.26 -> +0.02). This rules out 'the easy lesson crowded out the hard one' "
+      "as the main explanation too.")
+    A("6. **Accuracy of its answers did go up.** Every trained version answers "
       "correctly more often (65% → ~70-72% among answered questions), and the total "
       "number of correct answers per 100 questions rose from ~31 to ~43. The model "
       "learned to *pick its spots*: refuse the ones it would flunk, answer the ones "
