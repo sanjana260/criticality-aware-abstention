@@ -1,0 +1,18 @@
+{
+  "stage": "train_grpo_rl1",
+  "run_id": "com0_seed2",
+  "git_sha": "f39cc28",
+  "config_hash": "04bad53d9c52d5a4",
+  "reward_spec": "com_zero",
+  "lambda_com": null,
+  "abstain_reward": null,
+  "entropy_bonus": 0.0,
+  "init_adapter": null,
+  "reasoning": false,
+  "split_hash": "73fc91d4db930c2d",
+  "seed": 20261124,
+  "smoke": false,
+  "n_records": 1370,
+  "n_steps_planned": 290,
+  "finished": true
+}
