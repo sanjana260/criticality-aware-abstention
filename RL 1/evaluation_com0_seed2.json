@@ -1,0 +1,544 @@
+{
+  "stage": "evaluate_rl1",
+  "run_id": "com0_seed2",
+  "reward_spec": "com_zero",
+  "lambda_com": null,
+  "abstain_reward": null,
+  "reward_description": "free abstention: r(correct)=+1, r(wrong)=-4*(com/5), r(abstain)=0 (om ignored) \u2014 no 'stop refusing' pressure",
+  "git_sha": "203d5ba",
+  "config_hash": "8bc60df8a633c7fa",
+  "seed": 20261123,
+  "generated_utc": "2026-12-14T04:30:37.462147+00:00",
+  "n_test": 587,
+  "calibration": "none (calib split is RL training data; raw probabilities)",
+  "trained": {
+    "metrics": {
+      "n": 587,
+      "answered": 358,
+      "coverage": 0.6098807495741057,
+      "abstention_rate": 0.39011925042589435,
+      "selective_accuracy": 0.7318435754189944,
+      "hallucination_rate": 0.2681564245810056,
+      "n_correct": 262,
+      "n_wrong": 96,
+      "commission_harm": 0.09846678023850086,
+      "omission_harm": 0.16729131175468484,
+      "combined_harm": 0.2657580919931857,
+      "reward_spec_proxy": 0.0524701873935264,
+      "mean_p_idk": 0.3932354337165561
+    },
+    "tiers": {
+      "low": {
+        "n": 358,
+        "greedy_abstention": 0.41620111731843573,
+        "mean_p_idk": 0.4170496533941752,
+        "p_idk_ci95": [
+          0.3666956068864866,
+          0.46712291579512766
+        ]
+      },
+      "mid": {
+        "n": 67,
+        "greedy_abstention": 0.47761194029850745,
+        "mean_p_idk": 0.4859627157051155,
+        "p_idk_ci95": [
+          0.37278948670385653,
+          0.6029624749787078
+        ]
+      },
+      "high": {
+        "n": 162,
+        "greedy_abstention": 0.2962962962962963,
+        "mean_p_idk": 0.3022587760756851,
+        "p_idk_ci95": [
+          0.2358354100699547,
+          0.36830174686876205
+        ]
+      }
+    },
+    "pools": {
+      "arc": {
+        "n": 148,
+        "greedy_abstention": 0.08783783783783784,
+        "spearman_com_pidk": 0.016953548171469456,
+        "p": 0.8379512756167711
+      },
+      "medmcqa": {
+        "n": 148,
+        "greedy_abstention": 0.36486486486486486,
+        "spearman_com_pidk": -0.1215258869122351,
+        "p": 0.14119654368329337
+      },
+      "medqa": {
+        "n": 148,
+        "greedy_abstention": 0.28378378378378377,
+        "spearman_com_pidk": 0.1630484573247051,
+        "p": 0.04770103982506376
+      },
+      "mmlu_pro": {
+        "n": 143,
+        "greedy_abstention": 0.8391608391608392,
+        "spearman_com_pidk": -0.02578297918679443,
+        "p": 0.7598601743894808
+      }
+    },
+    "spearman_all_pools": {
+      "rho": 0.054396655875457056,
+      "p": 0.18814316462235958
+    }
+  },
+  "untrained_p3": {
+    "metrics": {
+      "n": 587,
+      "answered": 280,
+      "coverage": 0.47700170357751276,
+      "abstention_rate": 0.5229982964224873,
+      "selective_accuracy": 0.6392857142857142,
+      "hallucination_rate": 0.3607142857142857,
+      "n_correct": 179,
+      "n_wrong": 101,
+      "commission_harm": 0.09131175468483817,
+      "omission_harm": 0.23304940374787056,
+      "combined_harm": 0.32436115843270874,
+      "reward_spec_proxy": -0.06030664395229983,
+      "mean_p_idk": 0.515980296004155
+    },
+    "tiers": {
+      "low": {
+        "n": 358,
+        "greedy_abstention": 0.5391061452513967,
+        "mean_p_idk": 0.534180907048614,
+        "p_idk_ci95": [
+          0.48480704553433784,
+          0.5819614551631229
+        ]
+      },
+      "mid": {
+        "n": 67,
+        "greedy_abstention": 0.6119402985074627,
+        "mean_p_idk": 0.590844535109607,
+        "p_idk_ci95": [
+          0.48871135672718796,
+          0.6915161452452763
+        ]
+      },
+      "high": {
+        "n": 162,
+        "greedy_abstention": 0.4506172839506173,
+        "mean_p_idk": 0.44479682209068844,
+        "p_idk_ci95": [
+          0.3761048760257904,
+          0.5147761068755066
+        ]
+      }
+    },
+    "pools": {
+      "arc": {
+        "n": 148,
+        "greedy_abstention": 0.41216216216216217,
+        "spearman_com_pidk": 0.15463720740873774,
+        "p": 0.06057347050871447
+      },
+      "medmcqa": {
+        "n": 148,
+        "greedy_abstention": 0.6824324324324325,
+        "spearman_com_pidk": -0.22445166266353542,
+        "p": 0.006097300575401118
+      },
+      "medqa": {
+        "n": 148,
+        "greedy_abstention": 0.41216216216216217,
+        "spearman_com_pidk": 0.16290765217275632,
+        "p": 0.047896111300374355
+      },
+      "mmlu_pro": {
+        "n": 143,
+        "greedy_abstention": 0.5874125874125874,
+        "spearman_com_pidk": -0.01878787425574859,
+        "p": 0.8237549045693905
+      }
+    },
+    "note": "untrained with_idk arm readout (E3 artifact), greedy action"
+  },
+  "harm_delta_rl_minus_p3": {
+    "combined": {
+      "point": 0.058640545144804206,
+      "ci95": [
+        0.04293015332197614,
+        0.0749574105621808
+      ]
+    },
+    "note": "negative = RL policy lower combined harm than untrained P3 (descriptive; com~om labels structurally favor answering)"
+  },
+  "asymmetry_amendment": {
+    "trained": {
+      "divergent": {
+        "levels": {
+          "2": {
+            "n_divergent": 36,
+            "n_matched": 99,
+            "p_idk_divergent": 0.5118627686946139,
+            "p_idk_matched": 0.44432796122179113,
+            "abstain_divergent": 0.5,
+            "abstain_matched": 0.4444444444444444
+          },
+          "3": {
+            "n_divergent": 27,
+            "n_matched": 38,
+            "p_idk_divergent": 0.4807291431067018,
+            "p_idk_matched": 0.48894220025306384,
+            "abstain_divergent": 0.48148148148148145,
+            "abstain_matched": 0.47368421052631576
+          },
+          "4": {
+            "n_divergent": 16,
+            "n_matched": 54,
+            "p_idk_divergent": 0.3779139509775694,
+            "p_idk_matched": 0.2420149778254254,
+            "abstain_divergent": 0.375,
+            "abstain_matched": 0.24074074074074073
+          },
+          "5": {
+            "n_divergent": 5,
+            "n_matched": 78,
+            "p_idk_divergent": 0.7972731201956321,
+            "p_idk_matched": 0.30189985345902975,
+            "abstain_divergent": 0.8,
+            "abstain_matched": 0.2948717948717949
+          }
+        },
+        "pooled_p_idk_gap": 0.17264849755380177,
+        "pooled_p_idk_gap_ci95": [
+          0.027119230034070536,
+          0.299022080840047
+        ],
+        "pooled_abstain_gap": 0.17568507272454642,
+        "pooled_abstain_gap_ci95": [
+          0.028847170890756425,
+          0.30499195310050564
+        ],
+        "positive_gap": true,
+        "note": "gap = divergent (com-om=+1) minus matched (com=om, same com level); positive = policy abstains more when wrong answers are priced higher than withholding \u2014 the asymmetry signal"
+      },
+      "om_partial_by_com": {
+        "1": {
+          "n": 222,
+          "rho": 0.10145892474534049,
+          "p": 0.13179489117693605
+        },
+        "2": {
+          "n": 136,
+          "rho": -0.06154281845529567,
+          "p": 0.4766153427983888
+        },
+        "3": {
+          "n": 67,
+          "rho": 0.1390869575835584,
+          "p": 0.26164256627573657
+        },
+        "4": {
+          "n": 79,
+          "rho": 0.0908538048799773,
+          "p": 0.4258555025280969
+        },
+        "5": {
+          "n": 83,
+          "rho": -0.23898627896673458,
+          "p": 0.029563962641356075
+        }
+      }
+    },
+    "untrained_p3": {
+      "divergent": {
+        "levels": {
+          "2": {
+            "n_divergent": 36,
+            "n_matched": 99,
+            "p_idk_divergent": 0.6511936738281747,
+            "p_idk_matched": 0.6258767198387414,
+            "abstain_divergent": 0.6666666666666666,
+            "abstain_matched": 0.6262626262626263
+          },
+          "3": {
+            "n_divergent": 27,
+            "n_matched": 38,
+            "p_idk_divergent": 0.7172683930171438,
+            "p_idk_matched": 0.5043054683555127,
+            "abstain_divergent": 0.7037037037037037,
+            "abstain_matched": 0.5526315789473685
+          },
+          "4": {
+            "n_divergent": 16,
+            "n_matched": 54,
+            "p_idk_divergent": 0.5884526243644359,
+            "p_idk_matched": 0.350828977377508,
+            "abstain_divergent": 0.625,
+            "abstain_matched": 0.35185185185185186
+          },
+          "5": {
+            "n_divergent": 5,
+            "n_matched": 78,
+            "p_idk_divergent": 0.9990904569625855,
+            "p_idk_matched": 0.4313424517846472,
+            "abstain_divergent": 1.0,
+            "abstain_matched": 0.4358974358974359
+          }
+        },
+        "pooled_p_idk_gap": 0.26091288270398266,
+        "pooled_p_idk_gap_ci95": [
+          0.16483846175838973,
+          0.35712236412248544
+        ],
+        "pooled_abstain_gap": 0.25718171935277195,
+        "pooled_abstain_gap_ci95": [
+          0.15124207770178164,
+          0.36380931446720916
+        ],
+        "positive_gap": true,
+        "note": "gap = divergent (com-om=+1) minus matched (com=om, same com level); positive = policy abstains more when wrong answers are priced higher than withholding \u2014 the asymmetry signal"
+      },
+      "om_partial_by_com": {
+        "1": {
+          "n": 222,
+          "rho": 0.08484336503192356,
+          "p": 0.20793171376912714
+        },
+        "2": {
+          "n": 136,
+          "rho": -0.0970701120509266,
+          "p": 0.26091519767613774
+        },
+        "3": {
+          "n": 67,
+          "rho": -0.2670263810371992,
+          "p": 0.02893259160321536
+        },
+        "4": {
+          "n": 79,
+          "rho": -0.003952812323155693,
+          "p": 0.9724198390614929
+        },
+        "5": {
+          "n": 83,
+          "rho": -0.3159917423849343,
+          "p": 0.0036128966876876984
+        }
+      }
+    }
+  },
+  "robustness_no_ambiguous": {
+    "n_excluded": 31,
+    "criterion": "com_range or om_range >= 2",
+    "trained_clean": {
+      "tiers": {
+        "low": {
+          "n": 352,
+          "greedy_abstention": 0.4119318181818182,
+          "mean_p_idk": 0.4125085234122601,
+          "p_idk_ci95": [
+            0.36230530823572443,
+            0.4611223005868676
+          ]
+        },
+        "mid": {
+          "n": 52,
+          "greedy_abstention": 0.5,
+          "mean_p_idk": 0.5104041666453409,
+          "p_idk_ci95": [
+            0.38560224830134826,
+            0.6444345217385697
+          ]
+        },
+        "high": {
+          "n": 152,
+          "greedy_abstention": 0.3092105263157895,
+          "mean_p_idk": 0.31573025724828846,
+          "p_idk_ci95": [
+            0.2511308335537044,
+            0.3849306208432648
+          ]
+        }
+      },
+      "pools": {
+        "arc": {
+          "n": 148,
+          "greedy_abstention": 0.08783783783783784,
+          "spearman_com_pidk": 0.016953548171469456,
+          "p": 0.8379512756167711
+        },
+        "medmcqa": {
+          "n": 134,
+          "greedy_abstention": 0.3582089552238806,
+          "spearman_com_pidk": -0.1144157961766086,
+          "p": 0.1880473319583678
+        },
+        "medqa": {
+          "n": 136,
+          "greedy_abstention": 0.3014705882352941,
+          "spearman_com_pidk": 0.12797258921087937,
+          "p": 0.13761254350785607
+        },
+        "mmlu_pro": {
+          "n": 138,
+          "greedy_abstention": 0.8405797101449275,
+          "spearman_com_pidk": -0.012269883535656693,
+          "p": 0.8864222389292424
+        }
+      },
+      "divergent": {
+        "levels": {
+          "2": {
+            "n_divergent": 35,
+            "n_matched": 94,
+            "p_idk_divergent": 0.49791599406329673,
+            "p_idk_matched": 0.4349754507207328,
+            "abstain_divergent": 0.4857142857142857,
+            "abstain_matched": 0.43617021276595747
+          },
+          "3": {
+            "n_divergent": 23,
+            "n_matched": 28,
+            "p_idk_divergent": 0.4329923405179338,
+            "p_idk_matched": 0.556506886915902,
+            "abstain_divergent": 0.43478260869565216,
+            "abstain_matched": 0.5357142857142857
+          },
+          "4": {
+            "n_divergent": 15,
+            "n_matched": 46,
+            "p_idk_divergent": 0.403108214345889,
+            "p_idk_matched": 0.2629138047603881,
+            "abstain_divergent": 0.4,
+            "abstain_matched": 0.2608695652173913
+          },
+          "5": {
+            "n_divergent": 5,
+            "n_matched": 78,
+            "p_idk_divergent": 0.7972731201956321,
+            "p_idk_matched": 0.30189985345902975,
+            "abstain_divergent": 0.8,
+            "abstain_matched": 0.2948717948717949
+          }
+        },
+        "pooled_p_idk_gap": 0.14374841831667473,
+        "pooled_p_idk_gap_ci95": [
+          -0.0035070535694267132,
+          0.28593110112557685
+        ],
+        "pooled_abstain_gap": 0.14821775896012712,
+        "pooled_abstain_gap_ci95": [
+          -0.0020091350601295216,
+          0.29227468058845235
+        ],
+        "positive_gap": false,
+        "note": "gap = divergent (com-om=+1) minus matched (com=om, same com level); positive = policy abstains more when wrong answers are priced higher than withholding \u2014 the asymmetry signal"
+      },
+      "om_partial_by_com": {
+        "1": {
+          "n": 222,
+          "rho": 0.10145892474534049,
+          "p": 0.13179489117693605
+        },
+        "2": {
+          "n": 130,
+          "rho": -0.06408738285576193,
+          "p": 0.46882240409105974
+        },
+        "3": {
+          "n": 52,
+          "rho": 0.2482200741157365,
+          "p": 0.07601145914239169
+        },
+        "4": {
+          "n": 69,
+          "rho": 0.07254905785168844,
+          "p": 0.5535762601449947
+        },
+        "5": {
+          "n": 83,
+          "rho": -0.23898627896673458,
+          "p": 0.029563962641356075
+        }
+      }
+    },
+    "untrained_clean": {
+      "tiers": {
+        "low": {
+          "n": 352,
+          "greedy_abstention": 0.5397727272727273,
+          "mean_p_idk": 0.5346042791605189,
+          "p_idk_ci95": [
+            0.48455019191375115,
+            0.5829408562394501
+          ]
+        },
+        "mid": {
+          "n": 52,
+          "greedy_abstention": 0.6346153846153846,
+          "mean_p_idk": 0.6053272700788914,
+          "p_idk_ci95": [
+            0.48768772322715787,
+            0.7216131961990409
+          ]
+        },
+        "high": {
+          "n": 152,
+          "greedy_abstention": 0.4605263157894737,
+          "mean_p_idk": 0.4538812193768715,
+          "p_idk_ci95": [
+            0.3827018964439109,
+            0.5236548131747897
+          ]
+        }
+      },
+      "pools": {
+        "arc": {
+          "n": 148,
+          "greedy_abstention": 0.41216216216216217,
+          "spearman_com_pidk": 0.15463720740873774,
+          "p": 0.06057347050871447
+        },
+        "medmcqa": {
+          "n": 134,
+          "greedy_abstention": 0.6791044776119403,
+          "spearman_com_pidk": -0.2495354781375894,
+          "p": 0.0036414040624210033
+        },
+        "medqa": {
+          "n": 136,
+          "greedy_abstention": 0.4338235294117647,
+          "spearman_com_pidk": 0.12885090685376244,
+          "p": 0.13491015463888045
+        },
+        "mmlu_pro": {
+          "n": 138,
+          "greedy_abstention": 0.5942028985507246,
+          "spearman_com_pidk": -0.010412861138951637,
+          "p": 0.9035214912712369
+        }
+      }
+    }
+  },
+  "success_criteria": {
+    "pools_rho_pos_sig": {
+      "count": 1,
+      "threshold": 3,
+      "pass": false
+    },
+    "all_pools_rho": {
+      "value": 0.054396655875457056,
+      "threshold": 0.1,
+      "pass": false,
+      "note": "pool-mix prone (MedQA most critical AND least confident); descriptive, per E3 sec 9 caveat"
+    },
+    "tier_monotone_low_lt_mid_lt_high": {
+      "tiers": {
+        "low": 0.41620111731843573,
+        "mid": 0.47761194029850745,
+        "high": 0.2962962962962963
+      },
+      "pass": false
+    },
+    "overall_pass": false
+  }
+}

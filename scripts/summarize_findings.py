@@ -19,6 +19,8 @@ ARMS = [
     ("comonly_g16", "Variant (only 'wrong answer' danger counted, weight 4)"),
     ("com2_g16", "Variant (only 'wrong answer' danger counted, weight 2)"),
     ("com0_g16", "Free refusal (refusing costs nothing)"),
+    ("com0_seed2", "Free refusal, seed 2 (replication)"),
+    ("compos_g16", "Paid refusals (+0.25 per refusal)"),
 ]
 TAGGED_JSON = RL1_RESULTS_DIR / "tagged" / "analysis_tag_runs.json"
 TAGGED_LABELS = [
@@ -149,14 +151,18 @@ def main():
       "dangerous questions are still refused *least*. This rules out the simple "
       "explanation 'the model just can't figure out which questions are dangerous' — "
       "even when told, it doesn't act on it.")
-    A("5. **Free refusal didn't unlock it either.** We even made refusing cost "
-      "nothing at all — removing every trace of the 'stop refusing' pressure — so the "
-      "only way to gain reward was to treat dangerous and safe questions differently. "
-      "The model still converged to the same pattern: less refusing overall (52% -> "
-      "45%), no danger-based selectivity, success FAIL. At this point reward shaping "
-      "has been varied across every dimension we control — commission weight, refusal "
-      "price (penalty, free, and paid), prompts, curriculum — and the outcome has "
-      "been the same every time.")
+    A("5. **Free refusal didn't unlock it either — and its promising hint failed the "
+      "replication.** We made refusing cost nothing at all, so the only way to gain "
+      "reward was to treat dangerous and safe questions differently, and trained two "
+      "seeds of this arm. Seed 1 showed a positive danger-vs-safe refusal gap "
+      "(+0.035) — the only arm that ever pointed the right way, but discovered after "
+      "training rather than before. Seed 2, with that gap pre-registered as the "
+      "target before the run, came out **negative and significant** (−0.120, CI "
+      "[−0.204, −0.028]): the replication refutes the seed-1 hint. A paid-refusal "
+      "version (+0.25 per refusal) also converged to the same place (gap −0.028, "
+      "refusal rate 0.434). Notably, the price of refusing (penalty, free, or paid) "
+      "barely moves the final policy — its refusal rate settles at ~0.40–0.45 "
+      "regardless, set by its own accuracy rather than by the reward.")
     A("6. **Stage-2 curriculum didn't work either.** We took the fully-trained model "
       "and continued training it with the danger-aware reward plus an exploration "
       "bonus — so the 'easy lesson' was already learned and the only reward left to "
