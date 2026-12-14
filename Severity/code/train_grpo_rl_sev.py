@@ -191,7 +191,8 @@ class Trainer:
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
         self.tok.padding_side = "left"
-        self.action = {r["id"]: build_action_space(self.tok, r["letters"])
+        letters_fn = (lambda r: r["letters"][:-1]) if not WITH_IDK else (lambda r: r["letters"])
+        self.action = {r["id"]: build_action_space(self.tok, letters_fn(r))
                        for r in self.records}
         self.model = self._load_model()
         self.optim = None
@@ -229,7 +230,9 @@ class Trainer:
 
     def _prompt(self, r: dict) -> str:
         from critab.confidence import build_prompt
-        return build_prompt(self.tok, r["question"], r["options"], r["letters"])
+        opts = r["options"][:-1] if not WITH_IDK else r["options"]
+        letters = r["letters"][:-1] if not WITH_IDK else r["letters"]
+        return build_prompt(self.tok, r["question"], opts, letters)
 
     def _forward(self, input_ids, attn):
         try:
