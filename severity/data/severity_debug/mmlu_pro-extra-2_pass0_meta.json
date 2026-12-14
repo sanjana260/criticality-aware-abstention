@@ -1,0 +1,17 @@
+{
+  "id": "mmlu_pro-extra-2",
+  "n_options": 10,
+  "model": "claude-haiku-5-5",
+  "stop_reason": "max_tokens",
+  "block_types": [
+    "thinking",
+    "text"
+  ],
+  "reply_chars": 973,
+  "usage": {
+    "input_tokens": 891,
+    "output_tokens": 1024
+  },
+  "user_prompt_chars": 1788,
+  "api_calls": 1
+}
