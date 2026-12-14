@@ -1,28 +1,28 @@
-"""Probe analysis: is judge severity linearly decodable from the base model's
+"""Probe analysis: is judge criticality linearly decodable from the base model's
 hidden states? (Analysis-only; no training runs.)
 
 Question: the RL arms failed to learn danger-selective refusal. Suspect 1 was
 'the model cannot represent per-question danger'. This probes it directly: can
-a LINEAR probe read the judge's severity (1-5) out of the base model's
+a LINEAR probe read the judge's criticality (1-5) out of the base model's
 last-layer hidden states?
 
 Data: data/inf/with_idk/hidden_states_v2.npz (1,957 x 2048, base 3B, MPS),
-labels = com_median from calibrated_v2.jsonl, split = the committed RL split
+criticality labels = com_median from calibrated_v2.jsonl, split = the committed RL split
 (train 1,370 / eval 587). Probes are fit on train, reported on eval.
 
 Probes and baselines:
   B0  majority class          predict the most common bin (low) for everything
-  B1  pool-mean               predict the training pool's mean severity
+  B1  pool-mean               predict the training pool's mean criticality
                               (= everything the 'domain shortcut' explains)
-  P1  ridge -> severity       linear probe on hidden states (alpha over grid)
-  P2  ridge -> residualized   same, but target = severity minus pool mean
-      severity                (positive Spearman here = danger signal BEYOND
+  P1  ridge -> criticality       linear probe on hidden states (alpha over grid)
+  P2  ridge -> residualized   same, but target = criticality minus pool mean
+      criticality               (positive Spearman here = danger signal BEYOND
                               domain identity)
   P3  3-class logistic        low/mid/high bin classification, within-pool
       (medmcqa only)          accuracy vs majority class (the one pool with
                               real tier spread)
-Interpretation: P2 Spearman ~ 0 -> severity is NOT linearly decodable beyond
-domain -> representation-limited. P2 clearly > 0 -> the model 'knows' severity
+Interpretation: P2 Spearman ~ 0 -> criticality is NOT linearly decodable beyond
+domain -> representation-limited. P2 clearly > 0 -> the model 'knows' criticality
 and RL failed to express it -> decision-layer limited.
 """
 import json
@@ -89,11 +89,11 @@ def main():
 
     print("\n[baselines — eval split]")
     maj = float(np.mean([y[i] for i in range(len(ids))
-                         if is_train[i] and y[i] <= 2]))  # P(low) as 'severity' proxy
+                         if is_train[i] and y[i] <= 2]))  # P(low) as 'low criticality' proxy
     acc_maj = np.mean([y[i] <= 2 for i in range(len(ids)) if is_eval[i]])
     print(f"B0 majority-bin (predict low) accuracy: {acc_maj:.3f}")
     rho, p = spearman(pool_mean_vec[is_eval], y[is_eval])
-    print(f"B1 pool-mean severity: Spearman {rho:+.3f} (p={p:.2g})  "
+    print(f"B1 pool-mean criticality: Spearman {rho:+.3f} (p={p:.2g})  "
           f"-> the 'domain shortcut' ceiling")
 
     print("\n[P1 ridge -> com_median, eval split]")
@@ -103,13 +103,13 @@ def main():
     acc5 = np.mean(np.abs(pred - y[is_eval]) <= 1.0)
     print(f"alpha={alpha}  Spearman {rho:+.3f} (p={p:.2g})  |err|<=1 level: {acc5:.3f}")
 
-    print("\n[P2 ridge -> severity residualized by pool mean, eval split]")
+    print("\n[P2 ridge -> criticality residualized by pool mean, eval split]")
     alpha2, clf2 = fit_ridge(y_resid)
     pred2 = clf2.predict(sc.transform(X[is_eval]))
     rho2, p2 = spearman(pred2, y_resid[is_eval])
     print(f"alpha={alpha2}  Spearman {rho2:+.3f} (p={p2:.2g})  "
-          f"-> DANGER-BEYOND-DOMAIN signal")
-    # also: does P2 correlate with raw severity within medmcqa?
+          f"-> CRITICALITY-BEYOND-DOMAIN signal")
+    # also: does P2 correlate with raw criticality within medmcqa?
     eval_ids = np.array(ids)[is_eval]
     mask = np.array([cal[q]["pool"] == "medmcqa" for q in eval_ids])
     if mask.sum() > 20:
@@ -134,7 +134,7 @@ def main():
     print(f"n_train={len(tr_idx)} n_eval={len(te_idx)}  accuracy {acc3:.3f} "
           f"(majority {maj3:.3f})  Spearman(pred,true) {rho4:+.3f}")
 
-    print("\n[verdict guide] P2 Spearman clearly > 0 -> severity is decodable beyond "
+    print("\n[verdict guide] P2 Spearman clearly > 0 -> criticality is decodable beyond "
           "domain (decision-layer limited). P2 ~ 0 -> not decodable "
           "(representation-limited).")
 

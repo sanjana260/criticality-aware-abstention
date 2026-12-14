@@ -279,7 +279,7 @@ def main():
       "mostly general science, so 'refuses dangerous more' could partly mean 'refuses "
       "medicine more'. The within-Medicine rows above control for this: free refusal "
       "is still the closest-to-zero of all arms there (its confidence interval just "
-      "reaches positive), suggesting a faint real severity signal — but it is not "
+      "reaches positive), suggesting a faint real criticality signal — but it is not "
       "statistically significant. **Replication verdict (seed 2, pre-registered): "
       "REFUTED.** The cross-pool gap came out negative and significant on the second "
       "seed (−0.120 vs +0.035) — the seed-1 signal was chance. The within-Medicine "

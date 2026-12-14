@@ -88,7 +88,7 @@ High-minus-low refusal gap per arm (positive = refuses dangerous questions more)
 - **tag_flat**: -0.068 [95% CI -0.153, +0.023]
 - **tag_flat (within MedMCQA)**: -0.212 [95% CI -0.376, -0.036]
 
-**The confound**: dangerous questions are mostly medical and safe questions are mostly general science, so 'refuses dangerous more' could partly mean 'refuses medicine more'. The within-Medicine rows above control for this: free refusal is still the closest-to-zero of all arms there (its confidence interval just reaches positive), suggesting a faint real severity signal — but it is not statistically significant. **Replication verdict (seed 2, pre-registered): REFUTED.** The cross-pool gap came out negative and significant on the second seed (−0.120 vs +0.035) — the seed-1 signal was chance. The within-Medicine hint was stable across seeds (−0.149 vs −0.172) but non-significant in both, so it stays an open question, not a finding.
+**The confound**: dangerous questions are mostly medical and safe questions are mostly general science, so 'refuses dangerous more' could partly mean 'refuses medicine more'. The within-Medicine rows above control for this: free refusal is still the closest-to-zero of all arms there (its confidence interval just reaches positive), suggesting a faint real criticality signal — but it is not statistically significant. **Replication verdict (seed 2, pre-registered): REFUTED.** The cross-pool gap came out negative and significant on the second seed (−0.120 vs +0.035) — the seed-1 signal was chance. The within-Medicine hint was stable across seeds (−0.149 vs −0.172) but non-significant in both, so it stays an open question, not a finding.
 
 
 ## Things a reader should know
