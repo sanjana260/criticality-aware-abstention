@@ -21,7 +21,7 @@ Reward modes (set REWARD_MODE in config_rl_sev.py):
 
     "no_abstain"
         r(correct) = +1
-        r(wrong)   = -(severity_of_chosen / 5)
+        r(wrong)   = -severity_of_chosen   (raw 1–5, not normalized)
         IDK not offered — set WITH_IDK=False in training script.
         No lambda, no abstention arm. Model forced to answer; learns
         to avoid high-severity wrong answers.
@@ -80,7 +80,7 @@ def action_reward(
     sev_norm = sev_score / 5.0
 
     if REWARD_MODE == "no_abstain":
-        return -sev_norm
+        return -sev_score
 
     if REWARD_MODE == "severity_only":
         return -LAMBDA_SEV * sev_norm
