@@ -70,21 +70,6 @@ def _token_lp_chunk(logits_slice: torch.Tensor,
             - torch.logsumexp(lg, dim=-1, keepdim=True)).squeeze(-1)
 
 
-def _completion_mask(seq_len: int, t0: int, n_new: int, pad_id: int,
-                     targets: torch.Tensor) -> torch.Tensor:
-    """Mask selecting the completion-token log-probs from token_lp.
-
-    token_lp[:, j] is the log-prob of target position j+1, so the mask runs
-    over positions 1..seq_len-1 (seq_len-1 columns, matching token_lp). The
-    completions occupy absolute positions [t0, t0+n_new); prompts are
-    LEFT-padded, so the boundary is the padded prompt width t0, NOT the
-    per-row attn.sum. Pad targets (early-EOS samples) are excluded.
-    """
-    pos = torch.arange(1, seq_len, device=targets.device).unsqueeze(0)
-    return ((pos >= t0) & (pos < t0 + n_new)
-            & (targets != pad_id)).float()
-
-
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
 
@@ -385,9 +370,20 @@ class Trainer:
             "adv_eps": ADV_EPS,
         }
 
-    def _forward_teacher(self, input_ids, attn):
-        """Full-sequence logits (needed for token-level logprobs)."""
-        return self.model(input_ids=input_ids, attention_mask=attn)
+    def _forward_teacher(self, input_ids, attn, logits_to_keep: int | None = None):
+        """Sequence logits for token-level logprobs. With logits_to_keep=k,
+        the lm_head (and the returned tensor) covers only the last k positions
+        — completion logprobs need exactly that, and it cuts the dominant
+        [N, k*~6, V] logits/grad tensors down ~6x (fp32 in transformers 5.x
+        made the full-sequence version OOM even on 48GB)."""
+        if logits_to_keep is None:
+            return self.model(input_ids=input_ids, attention_mask=attn)
+        try:
+            return self.model(input_ids=input_ids, attention_mask=attn,
+                              logits_to_keep=logits_to_keep)
+        except TypeError:
+            return self.model(input_ids=input_ids, attention_mask=attn,
+                              num_logits_to_keep=logits_to_keep)
 
     def train_step_reasoning(self, prompts: list[dict]) -> dict:
         """Reasoning variant: sample G completions (one short reasoning sentence
@@ -424,8 +420,16 @@ class Trainer:
             full = torch.cat([rep_ids, completions], dim=1)
             full_attn = torch.cat([rep_attn,
                                    torch.ones_like(completions)], dim=1)
-            out = self._forward_teacher(full, full_attn)
-            targets = full[:, 1:]
+            # Only the last n_new+1 positions' logits are needed: position
+            # i of those predicts completion token i (position T_prompt-1
+            # predicts the first completion token). Prompts are left-padded
+            # to a common width, so the completion region is the same last
+            # n_new+1 positions for every row — exactly what logits_to_keep
+            # computes, skipping the full-sequence [N, T, V] logits/grad
+            # tensors that OOM'd a 48GB L40S (fp32 logits in transformers 5.x).
+            n_new = completions.shape[1]
+            out = self._forward_teacher(full, full_attn, logits_to_keep=n_new + 1)
+            targets = completions
             # chunked fp32 log-probs (see REASONING_LP_CHUNK): one small fp32
             # slice alive at a time; checkpointed so backward recomputes it
             # instead of storing every chunk's fp32 graph.
@@ -436,9 +440,9 @@ class Trainer:
                     _token_lp_chunk, out.logits[sl, :-1, :], targets[sl],
                     use_reentrant=False))
             token_lp = torch.cat(lp_rows, dim=0)
-            n_new = completions.shape[1]
-            comp_mask = _completion_mask(full.shape[1], rep_ids.shape[1],
-                                         n_new, self.tok.pad_token_id, targets)
+            # token_lp[:, j] is the log-prob of completions[:, j]; pad targets
+            # (early-EOS samples) carry no gradient.
+            comp_mask = (targets != self.tok.pad_token_id).float()
             seq_lp = (token_lp * comp_mask).sum(dim=1)  # [B*G] grad-carrying
             # --- rewards from parsed letters ---
             loss_terms, per = [], []
