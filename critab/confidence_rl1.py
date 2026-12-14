@@ -104,17 +104,18 @@ def readout_reasoning(model, tok, records: list[dict], out_path: Path,
     print(f"[gen-readout] wrote -> {out_path}")
 
 
-def load_model(adapter_dir: str | Path | None = None):
-    tok = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
+def load_model(adapter_dir: str | Path | None = None,
+               model_id: str = BASE_MODEL_ID):
+    tok = AutoTokenizer.from_pretrained(model_id)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     tok.padding_side = "left"
     try:
         model = AutoModelForCausalLM.from_pretrained(
-            BASE_MODEL_ID, dtype=torch.float16, low_cpu_mem_usage=True)
+            model_id, dtype=torch.float16, low_cpu_mem_usage=True)
     except TypeError:
         model = AutoModelForCausalLM.from_pretrained(
-            BASE_MODEL_ID, torch_dtype=torch.float16, low_cpu_mem_usage=True)
+            model_id, torch_dtype=torch.float16, low_cpu_mem_usage=True)
     model = model.to("cuda")
     if adapter_dir is not None:
         from peft import PeftModel

@@ -36,6 +36,9 @@ ENTROPY_BONUS="${ENTROPY_BONUS:-}"  # e.g. 0.01; empty = off
 INIT_ADAPTER="${INIT_ADAPTER:-}"    # stage-2 curriculum init, e.g. armc_g16b/adapter_final
 EPOCHS="${EPOCHS:-}"                # override training epochs (default: config, 10)
 SEED="${SEED:-}"                    # training RNG seed (default: config, 20261123)
+MODEL="${MODEL:-}"                  # base HF model (default: config, Qwen2.5-3B-Instruct)
+MICROBATCH="${MICROBATCH:-}"        # fwd/bwd sub-batch (default: config, 4; use 2 for 7B)
+SKIP_PARITY="${SKIP_PARITY:-}"      # 1 = skip GATE 1 (no MPS parity reference, e.g. 7B)
 REASONING="${REASONING:-}"          # set to 1 for the reasoning variant (generation)
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
@@ -60,10 +63,12 @@ if [ -n "${ENTROPY_BONUS}" ]; then REWARD_ARGS+=(--entropy-bonus "${ENTROPY_BONU
 if [ -n "${INIT_ADAPTER}" ]; then REWARD_ARGS+=(--init-adapter "${INIT_ADAPTER}"); fi
 if [ -n "${EPOCHS}" ]; then REWARD_ARGS+=(--epochs "${EPOCHS}"); fi
 if [ -n "${SEED}" ]; then REWARD_ARGS+=(--seed "${SEED}"); fi
+if [ -n "${MODEL}" ]; then REWARD_ARGS+=(--model "${MODEL}"); fi
+if [ -n "${MICROBATCH}" ]; then REWARD_ARGS+=(--microbatch "${MICROBATCH}"); fi
 if [ "${REASONING}" = "1" ]; then REWARD_ARGS+=(--reasoning); fi
 cd "$PROJECT"
 
-echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} seed=${SEED:-default} node=$(hostname) ==="
+echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} seed=${SEED:-default} model=${MODEL:-default-3B} microbatch=${MICROBATCH:-default} skip_parity=${SKIP_PARITY:-0} node=$(hostname) ==="
 nvidia-smi -L || true
 $PYTHON -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
 
@@ -80,8 +85,12 @@ elif [ "$MODE" = "full" ]; then
   # Each is ~minutes; a failure exits nonzero with a banner, so a morning log
   # tells you exactly which gate tripped. Resume makes any re-submit safe.
   # NOTE: --resume is a FLAG (no value) in train_grpo_rl1; --run-dir is separate.
-  echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
-  $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+  if [ "${SKIP_PARITY}" = "1" ]; then
+    echo "=== GATE 1/3: parity SKIPPED (SKIP_PARITY=1 — no MPS reference for this model; amendment to be logged) ==="
+  else
+    echo "=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ==="
+    $PYTHON scripts/parity_rl1.py --out-dir data/exp_rl1/parity
+  fi
   echo "=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox, fresh) ==="
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1_smoke/${RUN_ID}" --smoke "${REWARD_ARGS[@]}"
   echo "=== GATE 3/3: resume exercise (reload smoke state, train on from it) ==="
@@ -89,10 +98,12 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATES PASSED — training ${RUN_ID} (reward=${REWARD}) ==="
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume "${REWARD_ARGS[@]}"
   echo "=== readout (test + calib) ==="
+  MODEL_ARGS=()
+  if [ -n "${MODEL}" ]; then MODEL_ARGS+=(--model "${MODEL}"); fi
   if [ "${REASONING}" = "1" ]; then
-    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib --reasoning
+    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib --reasoning "${MODEL_ARGS[@]}"
   else
-    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
+    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib "${MODEL_ARGS[@]}"
   fi
 else
   echo "unknown MODE=$MODE" && exit 1

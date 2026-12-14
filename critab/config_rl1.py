@@ -136,7 +136,8 @@ PARSE_FAIL_MAX = 0.05  # fraction of completions with no parseable answer -> pau
 
 
 def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS,
-                seed: int = SEED) -> str:
+                seed: int = SEED, model: str = BASE_MODEL_ID,
+                microbatch: int = MICROBATCH_PROMPTS) -> str:
     """Stable hash of everything that must not drift between resume/restart."""
     payload = {
         "reward": {
@@ -144,14 +145,14 @@ def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS,
         },
         "training": {
             "g": N_SAMPLES_G, "temperature": TEMPERATURE, "batch": BATCH_PROMPTS,
-            "epochs": epochs, "microbatch": MICROBATCH_PROMPTS,
+            "epochs": epochs, "microbatch": microbatch,
             "gradient_checkpointing": GRADIENT_CHECKPOINTING, "lora_r": LORA_R,
             "lora_alpha": LORA_ALPHA, "lora_dropout": LORA_DROPOUT,
             "target_modules": sorted(LORA_TARGET_MODULES), "lr": LR,
             "warmup": WARMUP_STEPS, "adv_eps": ADV_EPS, "grad_clip": GRAD_CLIP,
             "entropy_bonus": entropy_bonus, "dtype": DTYPE,
         },
-        "base_model": BASE_MODEL_ID,
+        "base_model": model,
         "seed": seed,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]

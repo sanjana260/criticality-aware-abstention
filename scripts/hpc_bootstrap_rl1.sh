@@ -9,7 +9,7 @@
 # Sets up:
 #   /scratch/$USER/envs/critab        venv (python 3.11+)
 #   /scratch/$USER/criticality-abstain  project clone (rsync from Mac or git)
-#   HF cache: Qwen/Qwen2.5-3B-Instruct download (cache-resumable)
+#   HF cache: Qwen 3B + 7B downloads (cache-resumable)
 #   version pin print (paste into the run manifest)
 set -euo pipefail
 
@@ -61,12 +61,12 @@ else
   git clone --branch "$BRANCH" "$REPO_URL" "$PROJECT"
 fi
 
-# --- model staging (cache-resumable; ~6.2 GB) ---
+# --- model staging (cache-resumable; 3B ~6.2 GB, 7B ~15 GB) ---
 "$ENV_DIR/bin/python" - <<'EOF'
-import os
 from huggingface_hub import snapshot_download
-p = snapshot_download("Qwen/Qwen2.5-3B-Instruct")
-print("model cached at", p)
+for mid in ("Qwen/Qwen2.5-3B-Instruct", "Qwen/Qwen2.5-7B-Instruct"):
+    p = snapshot_download(mid)
+    print("model cached at", p)
 EOF
 
 # --- versions (paste into the run manifest) ---

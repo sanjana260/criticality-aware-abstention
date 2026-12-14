@@ -12,6 +12,7 @@ import json
 
 from .config_rl1 import RL1_DATA_DIR
 from .confidence_rl1 import load_model, readout
+from .config import BASE_MODEL_ID
 
 
 def main():
@@ -21,13 +22,15 @@ def main():
                     help="subdirectory of the run dir holding the adapter")
     ap.add_argument("--with-calib", action="store_true")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--model", default=BASE_MODEL_ID,
+                    help="base HF model id (default: config BASE_MODEL_ID).")
     ap.add_argument("--reasoning", action="store_true",
                     help="generation-based readout (reasoning variant)")
     args = ap.parse_args()
     run_dir = RL1_DATA_DIR / args.run_id
     adapter = run_dir / args.adapter
 
-    model, tok = load_model(adapter_dir=adapter)
+    model, tok = load_model(adapter_dir=adapter, model_id=args.model)
     test = [json.loads(l) for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")]
     if args.reasoning:
         from .confidence_rl1 import readout_reasoning
@@ -37,6 +40,9 @@ def main():
             train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
             readout_reasoning(model, tok, train, run_dir / "readout_calib.jsonl",
                               batch_size=args.batch_size)
+        _stamp_model([run_dir / "readout_test.jsonl"]
+                     + ([run_dir / "readout_calib.jsonl"] if args.with_calib else []),
+                     args.model)
         return
     readout(model, tok, test, run_dir / "readout_test.jsonl",
             batch_size=args.batch_size)
@@ -44,6 +50,23 @@ def main():
         train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
         readout(model, tok, train, run_dir / "readout_calib.jsonl",
                 batch_size=args.batch_size)
+    outs = [run_dir / "readout_test.jsonl"]
+    if args.with_calib:
+        outs.append(run_dir / "readout_calib.jsonl")
+    _stamp_model(outs, args.model)
+
+
+def _stamp_model(paths, model_id: str):
+    """Record the base model id in each readout row (files are small)."""
+    for p in paths:
+        if not p.exists():
+            continue
+        rows = [json.loads(l) for l in open(p)]
+        for r in rows:
+            r.setdefault("model", model_id)
+        with open(p, "w") as f:
+            for r in rows:
+                f.write(json.dumps(r) + "\n")
 
 
 if __name__ == "__main__":

@@ -367,9 +367,46 @@ def test_seed_resolved_before_trainer():
     from critab.train_grpo_rl1 import Trainer, main
     src = inspect.getsource(main)
     assert re.search(r"seed = args\.seed if args\.seed is not None else SEED", src)
-    assert re.search(r"seed=seed\)", src), "Trainer(...) must get the resolved seed"
+    assert re.search(r"seed=seed,", src), "Trainer(...) must get the resolved seed"
     with pytest.raises(AssertionError, match="seed is None"):
         Trainer.__init__(Trainer.__new__(Trainer), run_dir=None, seed=None)
+
+
+
+def test_model_and_microbatch_in_config_hash():
+    """7B support: model id and microbatch enter config_hash (so the resume
+    guard catches a model or sub-batch change); defaults keep the historical
+    hash exactly, so every existing 3B manifest still validates."""
+    from critab.config_rl1 import config_hash
+    base = config_hash()
+    assert config_hash(model="Qwen/Qwen2.5-7B-Instruct") != base
+    assert config_hash(microbatch=2) != base
+    assert config_hash(model="Qwen/Qwen2.5-3B-Instruct") == base
+    assert config_hash(microbatch=4) == base  # config default
+    # combination used by the 7B arms is distinct from everything else
+    assert (config_hash(model="Qwen/Qwen2.5-7B-Instruct", microbatch=2)
+            != config_hash(model="Qwen/Qwen2.5-7B-Instruct"))
+
+
+def test_model_plumbs_through_trainer_signature():
+    """--model/--microbatch exist on the CLI, reach Trainer.__init__, default
+    to the 3B constants, and main() resolves a None microbatch before use
+    (same pattern as the seed fix — no None may reach config_hash)."""
+    import inspect
+    import re
+    from critab.config import BASE_MODEL_ID
+    from critab.config_rl1 import MICROBATCH_PROMPTS
+    from critab.train_grpo_rl1 import Trainer, main
+    sig = inspect.signature(Trainer.__init__).parameters
+    assert sig["model"].default == BASE_MODEL_ID == "Qwen/Qwen2.5-3B-Instruct"
+    assert sig["microbatch"].default == MICROBATCH_PROMPTS
+    src = inspect.getsource(main)
+    assert '--model", default=BASE_MODEL_ID' in src
+    assert re.search(r"microbatch = \(args\.microbatch if args\.microbatch "
+                     r"is not None\n\s*else MICROBATCH_PROMPTS\)", src)
+    assert "model=args.model, microbatch=microbatch" in src
+    from critab.confidence_rl1 import load_model
+    assert inspect.signature(load_model).parameters["model_id"].default == BASE_MODEL_ID
 
 
 

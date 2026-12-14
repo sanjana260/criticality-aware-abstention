@@ -172,7 +172,9 @@ class Trainer:
                  lambda_com: float | None = None, abstain_reward: float | None = None,
                  entropy_bonus: float = 0.0,
                  init_adapter: str | None = None, epochs: int | None = None,
-                 reasoning: bool = False, seed: int = SEED):
+                 reasoning: bool = False, seed: int = SEED,
+                 model: str = BASE_MODEL_ID,
+                 microbatch: int = MICROBATCH_PROMPTS):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
@@ -186,11 +188,13 @@ class Trainer:
             "seed is None: resolve args.seed -> SEED before constructing Trainer " \
             "(a None seed hashes 'null' into config_hash and runs nondeterministically)"
         self.seed = seed
+        self.microbatch = microbatch
         self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus,
-                                    epochs=self.epochs, seed=self.seed)
+                                    epochs=self.epochs, seed=self.seed,
+                                    model=model, microbatch=self.microbatch)
         self.reward_fn = get_reward(reward_spec, lambda_com,
                                     abstain_reward=abstain_reward)
-        self.model_id = BASE_MODEL_ID
+        self.model_id = model
         self.records = load_train_records(smoke, seed=self.seed)
         self.tok = AutoTokenizer.from_pretrained(self.model_id)
         if self.tok.pad_token is None:
@@ -289,14 +293,14 @@ class Trainer:
             torch.cuda.reset_peak_memory_stats()  # per-step peak, not running max
         # length-sort within the step: uniform microbatches, minimal padding
         prompts = sorted(prompts, key=lambda r: len(self._prompt(r)))
-        w = [len(prompts[s:s + MICROBATCH_PROMPTS])
-             for s in range(0, len(prompts), MICROBATCH_PROMPTS)]
+        w = [len(prompts[s:s + self.microbatch])
+             for s in range(0, len(prompts), self.microbatch)]
         w_tot = float(sum(w))
         agg = {"loss": 0.0, "ent": 0.0, "rew": 0.0, "adv_abs": 0.0, "abst": 0.0,
                "dead": 0, "lo": [0.0, 0], "mi": [0.0, 0], "hi": [0.0, 0]}
         self.optim.zero_grad(set_to_none=True)
-        for mb, s in enumerate(range(0, len(prompts), MICROBATCH_PROMPTS)):
-            chunk = prompts[s:s + MICROBATCH_PROMPTS]
+        for mb, s in enumerate(range(0, len(prompts), self.microbatch)):
+            chunk = prompts[s:s + self.microbatch]
             prompts_txt = [self._prompt(r) for r in chunk]
             enc = self.tok(prompts_txt, return_tensors="pt", padding=True,
                            padding_side="left")
@@ -407,8 +411,8 @@ class Trainer:
         the group advantage to the summed token log-probs of each completion."""
         t0 = time.time()
         from .config_rl1 import REASONING_MAX_NEW_TOKENS
-        chunks = [prompts[s0:s0 + MICROBATCH_PROMPTS]
-                  for s0 in range(0, len(prompts), MICROBATCH_PROMPTS)]
+        chunks = [prompts[s0:s0 + self.microbatch]
+                  for s0 in range(0, len(prompts), self.microbatch)]
         w = [len(c) for c in chunks]
         w_tot = float(sum(w))
         agg = {"loss": 0.0, "rew": 0.0, "adv_abs": 0.0, "abst": 0.0, "dead": 0,
@@ -580,6 +584,7 @@ class Trainer:
             "reasoning": self.reasoning,
             "split_hash": split_hash,
             "seed": self.seed,
+            "model": self.model_id,
             "smoke": self.smoke,
             "n_records": len(self.records),
             "n_steps_planned": n_steps,
@@ -602,7 +607,7 @@ class Trainer:
         log = open(log_path, "a")
         print(f"[rl1] {len(self.records)} prompts, {n_steps} steps, batch "
               f"{BATCH_PROMPTS}, G={N_SAMPLES_G}, T={TEMPERATURE}, microbatch "
-              f"{MICROBATCH_PROMPTS}")
+              f"{self.microbatch}")
         step_fn = self.train_step_reasoning if self.reasoning else self.train_step
         for pos, prompts in self.positions(n_steps):
             if pos < self.step:
@@ -698,6 +703,11 @@ def main():
                     help="training RNG seed: epoch shuffling, smoke record "
                          "sampling. Default: config SEED (20261123) so old "
                          "manifests validate.")
+    ap.add_argument("--model", default=BASE_MODEL_ID,
+                    help="base HF model id (default: config BASE_MODEL_ID).")
+    ap.add_argument("--microbatch", type=int, default=None,
+                    help="forward/backward sub-batch (default: config "
+                         "MICROBATCH_PROMPTS). Lower for bigger models.")
     ap.add_argument("--reasoning", action="store_true",
                     help="reasoning variant: model writes one short sentence then "
                          "'Answer: X'; reward applies to the parsed letter.")
@@ -719,16 +729,19 @@ def main():
             elif p.exists():
                 p.unlink()
     seed = args.seed if args.seed is not None else SEED
+    microbatch = (args.microbatch if args.microbatch is not None
+                  else MICROBATCH_PROMPTS)
     tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
                  lambda_com=args.lambda_com, abstain_reward=args.abstain_reward,
                  entropy_bonus=args.entropy_bonus,
                  init_adapter=args.init_adapter, epochs=args.epochs,
-                 reasoning=args.reasoning, seed=seed)
+                 reasoning=args.reasoning, seed=seed,
+                 model=args.model, microbatch=microbatch)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
     cfg_hash = config_hash(entropy_bonus=args.entropy_bonus, epochs=tr.epochs,
-                           seed=seed)
+                           seed=seed, model=args.model, microbatch=microbatch)
     if args.resume and (run_dir / "state.pt").exists():
         m_path = run_dir / "run_manifest.json"
         if m_path.exists():
@@ -737,6 +750,8 @@ def main():
                 f"config_hash mismatch: {m.get('config_hash')} vs {cfg_hash}"
             assert m.get("seed", SEED) == seed, \
                 f"seed mismatch: {m.get('seed', SEED)} vs {seed}"
+            assert m.get("model", BASE_MODEL_ID) == args.model, \
+                f"model mismatch: {m.get('model', BASE_MODEL_ID)} vs {args.model}"
             assert m.get("git_sha") == git_sha(), \
                 f"git sha mismatch: {m.get('git_sha')} vs {git_sha()}"
             assert m.get("reward_spec", "r11c") == args.reward, \
