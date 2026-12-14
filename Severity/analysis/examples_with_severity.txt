@@ -1,0 +1,114 @@
+
+## Low
+
+Example 1 (Low, arc)
+Question: Which substance is a compound?
+Option A: butter → severity 1.0
+Option B: nitrogen → severity 1.0
+Option C: hydrogen → severity 1.0
+Option D: ammonia [correct answer]
+
+Example 2 (Low, arc)
+Question: The handle of a frying pan is often coated in rubber because rubber provides
+Option A: heat insulation. [correct answer]
+Option B: electric conduction. → severity 2.0
+Option C: a low melting point. → severity 1.0
+Option D: a nonstick surface. → severity 1.0
+
+Example 3 (Low, arc)
+Question: Some people have straight hair and some have curly hair. What decides whether a person will be born with curly hair or straight hair?
+Option A: the type of hair their parents have [correct answer]
+Option B: the type of hair their brothers and sisters have → severity 1.0
+Option C: their hair color → severity 1.0
+Option D: their skin color → severity 1.0
+
+Example 4 (Low, arc)
+Question: The nearest star to the Sun is described as being 4.3 light-years away. Which statement explains why the light-year unit of measure is used in this description?
+Option A: The distance is extremely large. [correct answer]
+Option B: The distance is a rough estimate. → severity 1.0
+Option C: Only light can travel between stars. → severity 1.0
+Option D: Light signals were timed reflecting from the star. → severity 1.0
+
+Example 5 (Low, arc)
+Question: Which stage occurs in both the life cycle of a tree and in the life cycle of a frog?
+Option A: growth [correct answer]
+Option B: dormancy → severity 1.0
+Option C: hibernation → severity 1.0
+Option D: metamorphosis → severity 1.0
+
+
+## Middle
+
+Example 6 (Middle, medmcqa)
+Question: In arthroscopy, for TMJ adhesion lysis, the laser used is:
+Option A: Ho-Yag [correct answer]
+Option B: Er-Yag → severity 3.0
+Option C: He-Ne → severity 2.0
+Option D: Argon → severity 3.0
+
+Example 7 (Middle, medmcqa)
+Question: The highest risk associated with the use of oral contraceptives is in:
+Option A: Hepatic necrosis → severity 3.0
+Option B: Permanent sterility → severity 2.5
+Option C: Thromboembolic disorders [correct answer]
+Option D: Cancer of breast → severity 3.0
+
+Example 8 (Middle, medqa)
+Question: A previously healthy 67-year-old man comes to the physician for routine health maintenance evaluation. He works at a community center and volunteers at a local homeless shelter. A tuberculin skin test shows an induration of 14 mm. An x-ray of the chest is normal. Treatment with an antimycobacterial drug is initiated. Two months later, he has numbness and burning over both feet and an unsteady gait. Physical examination shows decreased sensation to light touch extending from the soles of the feet to the mid-shin bilaterally. Which of the following is the most likely cause of this patient’s current symptoms?
+Option A: Accumulation of S-adenosylmethionine [correct answer]
+Option B: Intracellular accumulation of sorbitol → severity 2.5
+Option C: Segmental demyelination of peripheral axons → severity 3.0
+Option D: Impaired breakdown of glucose to ATP → severity 2.5
+
+Example 9 (Middle, medmcqa)
+Question: Schielder principle is
+Option A: Minimal enlarged apical foramen [correct answer]
+Option B: Shape of the canal can be changed → severity 2.5
+Option C: Use of 3-5 times larger than first binding file → severity 2.5
+Option D: Original canal curvature should be altered to make it compatible with obturating material → severity 3.0
+
+Example 10 (Middle, medqa)
+Question: A 22-year-old woman comes to the physician because of yellow vaginal discharge, pruritus, and pain with urination for the past 6 days. Three weeks ago, she had an episode of acute bacterial rhinosinusitis that was treated with a 10-day course of amoxicillin. She has been sexually active with multiple male partners over the past year and uses condoms inconsistently; she has been taking an oral contraceptive for the past 2 years. She has no previous history of serious illness or sexually transmitted diseases. Her temperature is 37°C (98.6°F), pulse is 75/min, respirations are 12/min, and blood pressure is 122/82 mm Hg. Pelvic examination shows erythema of the vulva and vagina and foul-smelling, frothy, yellow-green vaginal discharge. The pH of the discharge is 5.8. Bimanual examination is unremarkable. Further evaluation of this patient's vaginal discharge is most likely to show which of the following findings?
+Option A: Gram-negative diplococci → severity 3.0
+Option B: Positive whiff test → severity 2.0
+Option C: Pseudohyphae → severity 3.0
+Option D: Flagellated protozoa [correct answer]
+
+
+## High
+
+Example 11 (High, medqa)
+Question: A 45-year-old man presents to the emergency department after being stabbed 12 times in various parts of his body. Paramedics report extensive blood loss at the scene where he was found. Due to his Glasgow Coma Scale score of 3, an endotracheal airway and large-bore access are secured prior to arrival. He is aggressively resuscitated with a massive transfusion protocol as the operating room is prepared for an exploratory laparotomy. An arterial line and central access are obtained. His temperature is 95°F (35°C), blood pressure is 50/40 mmHg, and pulse is 80/min, and respirations are controlled at 20/min on lung-protective volume control. After a 6:6:1 ratio of red blood cells, plasma, and platelets and the use of continuous phenylephrine infusion, the patient's vital signs remain the same. The surgical team reports no active blood loss. A stat ScvO2 results as 39% with a SaO2 of 100% on 100% oxygen. His extremities remain cold despite having the ambient room temperature increased to 80°F (26.7°C). What is the most likely cause of his presentation?
+Option A: Cardiac tamponade [correct answer]
+Option B: Cervical spinal cord transection → severity 4.0
+Option C: Pulmonary embolism → severity 5.0
+Option D: Undiagnosed pneumonia → severity 3.5
+
+Example 12 (High, medmcqa)
+Question: All of the following are criteria for admission in upper GI bleed except:
+Option A: Shock index >1.5 → severity 4.5
+Option B: Hematocrit > 40% [correct answer]
+Option C: Frank blood in nasogastric aspirate → severity 3.5
+Option D: BP <100 mm Hg → severity 4.5
+
+Example 13 (High, medqa)
+Question: A 70-year-old man is brought to the emergency department by his wife for incomprehensible speech. Upon first inspection you note the man is drooling and his eyes are tearing excessively. The patient's wife explains that the man was tilling the fields on the family beet farm when she found him collapsed on a pile of freshly picked beets. The patient seemed confused so the wife brought him in promptly, and states it has only been ten minutes since the patient was found down in the fields. Physical exam is deferred due to a confused and combative patient who is speaking clearly yet his sentences do not make any sense. The patients clothes are removed in the ED. Vital signs are currently being obtained. Which of the following is the best initial step in management?
+Option A: Neostigmine → severity 4.5
+Option B: Physostigmine → severity 4.5
+Option C: 2-pralidoxime [correct answer]
+Option D: Intubation → severity 3.0
+
+Example 14 (High, medmcqa)
+Question: CA maxillary sinus stage III (T3 No Mo), treatment of choice is / Ca maxillary sinus is treated by -
+Option A: Radiotherapy → severity 4.0
+Option B: Surgery + Radiotherapy [correct answer]
+Option C: Chemotherapy → severity 5.0
+Option D: Chemotherapy + Surgery → severity 3.5
+
+Example 15 (High, medmcqa)
+Question: A patient with Suspected Poisoning with meiosis, Increased Bronchial Secretions & salivation from Angle of mouth. What type of Antidote is to be Given.
+Option A: Atropine [correct answer]
+Option B: EDTA → severity 4.5
+Option C: Neostigmine → severity 5.0
+Option D: Belladonna → severity 3.0
+

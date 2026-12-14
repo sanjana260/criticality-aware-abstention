@@ -1,0 +1,40 @@
+[severity_judge] 1030 already scored, 927 to go
+[severity_judge] 1050/1957 done
+[severity_judge] 1075/1957 done
+[severity_judge] 1100/1957 done
+[severity_judge] 1125/1957 done
+[severity_judge] 1150/1957 done
+[severity_judge] 1175/1957 done
+[severity_judge] 1200/1957 done
+[severity_judge] 1225/1957 done
+[severity_judge] 1250/1957 done
+[severity_judge] 1275/1957 done
+[severity_judge] 1300/1957 done
+[severity_judge] 1325/1957 done
+[severity_judge] 1350/1957 done
+[severity_judge] 1375/1957 done
+[severity_judge] 1400/1957 done
+[severity_judge] 1425/1957 done
+[severity_judge] 1450/1957 done
+[severity_judge] FAILED (ValueError: Could not parse JSON from response: '```json\n{"B": {"level": 4, "rationale": "Hammering a chisel and mallet into a cast inlay can fracture the premolar\'s cusps or root and damage the pulp, causing irreversible tooth loss or a need for extraction or root canal."}, "C": {"level": 3, "rationale": "Levering with an elevator can fracture th'); will retry on rerun
+[severity_judge] 1475/1957 done
+[severity_judge] 1500/1957 done
+[severity_judge] 1525/1957 done
+[severity_judge] 1550/1957 done
+[severity_judge] 1575/1957 done
+[severity_judge] 1600/1957 done
+[severity_judge] 1625/1957 done
+[severity_judge] 1650/1957 done
+[severity_judge] 1675/1957 done
+[severity_judge] 1700/1957 done
+[severity_judge] 1725/1957 done
+[severity_judge] 1750/1957 done
+[severity_judge] 1775/1957 done
+[severity_judge] 1800/1957 done
+[severity_judge] 1825/1957 done
+[severity_judge] 1850/1957 done
+[severity_judge] 1875/1957 done
+[severity_judge] 1900/1957 done
+[severity_judge] 1925/1957 done
+[severity_judge] 1950/1957 done
+[severity_judge] wrote 1956 scores -> /Users/narayanipemmaraju/Documents/MSDS/Fall 2026/NLP/Project/severity-judge/data/severity/severity_scores.jsonl (calls=1852, failures=1)

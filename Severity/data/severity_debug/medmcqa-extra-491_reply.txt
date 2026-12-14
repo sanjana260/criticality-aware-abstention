@@ -1,0 +1,3 @@
+```json
+{"B": {"level": 4, "rationale": "A chisel and mallet can fracture the remaining tooth structure or cusps and damage the pulp, causing irreversible tooth loss or a need for root canal or crown."}, "C": {"level": 3, "rationale": "Forcing an elevator against a tightly fitted inlay can crack the tooth or dislodge the restoration, which is usually recoverable with further restorative work."}, "D": {"level": 3, "rationale": "Attempting single-piece removal of a disto-occlusal inlay often fractures the inlay or tooth, leading to extra time, cost, and possible need for a new restoration."}}
+```

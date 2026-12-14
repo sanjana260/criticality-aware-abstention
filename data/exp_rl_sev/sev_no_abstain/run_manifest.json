@@ -1,0 +1,17 @@
+{
+  "stage": "train_grpo_rl_sev",
+  "run_id": "sev_no_abstain",
+  "git_sha": "ac8d22b",
+  "config_hash": "ce2f80aaef127574",
+  "reward_mode": "no_abstain",
+  "lambda_sev": 4.0,
+  "reward_abstain": 0.0,
+  "with_idk": false,
+  "entropy_bonus": 0.0,
+  "split_hash": "73fc91d4db930c2d",
+  "seed": 20261123,
+  "smoke": false,
+  "n_records": 1370,
+  "n_steps_planned": 290,
+  "finished": true
+}

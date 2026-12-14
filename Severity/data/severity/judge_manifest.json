@@ -1,0 +1,13 @@
+{
+  "stage": "judge_severity",
+  "git_sha": "5813f3a",
+  "config_hash": "e2fc45d308037d9b",
+  "model": "claude-haiku-5-5",
+  "seed": 20261123,
+  "n_records": 1957,
+  "n_already_done": 1030,
+  "started": "2026-12-13 18:44:11",
+  "n_calls": 1852,
+  "n_failures": 1,
+  "finished": "2026-12-13 19:09:13"
+}
