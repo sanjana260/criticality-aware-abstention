@@ -271,3 +271,21 @@ if __name__ == "__main__":
         globals()[name]()
         print(f"PASS {name}")
     print(f"All {len(fns)} unit checks passed.")
+
+
+def test_trainer_signature_matches_caller_kwargs():
+    """Regression: every kwarg main() passes to Trainer must exist in its
+    signature - a half-landed CLI option (abstain_reward) crashed every
+    training run at construction, which reward-only unit tests could not see."""
+    import inspect
+    import re
+    from critab.train_grpo_rl1 import Trainer, main
+    sig = inspect.signature(Trainer.__init__).parameters
+    src = inspect.getsource(main)
+    call = re.search(r"Trainer\((.*?)\)\n", src, re.S)
+    assert call, "Trainer( call site not found in main()"
+    kwargs = set(re.findall(r"(\w+)=", call.group(1))) - {"Trainer"}
+    assert kwargs, "no kwargs parsed from Trainer call site"
+    for kw in sorted(kwargs):
+        assert kw in sig, \
+            f"main() passes {kw!r} but Trainer.__init__ has no such parameter"

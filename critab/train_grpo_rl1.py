@@ -109,7 +109,8 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
 
 class Trainer:
     def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c",
-                 lambda_com: float | None = None, entropy_bonus: float = 0.0,
+                 lambda_com: float | None = None, abstain_reward: float | None = None,
+                 entropy_bonus: float = 0.0,
                  init_adapter: str | None = None, epochs: int | None = None):
         self.run_dir = run_dir
         self.smoke = smoke
