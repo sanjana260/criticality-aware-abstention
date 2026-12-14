@@ -60,11 +60,12 @@ BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 # REWARD CONFIGURATION — edit this block before training
 # ---------------------------------------------------------------------------
 
-# Which reward formula to use: "no_abstain" | "severity_only" | "combined" | "flat"
-# "no_abstain" — no IDK option in prompt; r(wrong) = -(severity/5); no lambda
-# "severity_only" — IDK offered; r(wrong) = -LAMBDA_SEV*(severity/5)
-# "combined"      — IDK offered; r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5)
-# "flat"          — IDK offered; r(wrong) = -1  (RL0 sanity check)
+# Which reward formula to use:
+#   "no_abstain"   — no IDK in prompt; r(wrong) = -severity (raw 1-5); WITH_IDK must be False
+#   "sev_with_idk" — IDK offered;      r(wrong) = -severity (raw 1-5); WITH_IDK must be True
+#   "severity_only"— IDK offered;      r(wrong) = -LAMBDA_SEV*(severity/5); WITH_IDK must be True
+#   "combined"     — IDK offered;      r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5); WITH_IDK must be True
+#   "flat"         — IDK offered;      r(wrong) = -1  (RL0 sanity check); WITH_IDK must be True
 REWARD_MODE = "no_abstain"
 
 # Whether to include IDK as an answer option in training prompts.

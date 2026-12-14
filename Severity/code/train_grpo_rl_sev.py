@@ -153,6 +153,16 @@ class Trainer:
         self.entropy_bonus = entropy_bonus
         self.epochs = epochs if epochs is not None else EPOCHS
         self.cfg_hash = config_hash()
+
+        # guard against WITH_IDK / REWARD_MODE mismatch
+        needs_idk = REWARD_MODE != "no_abstain"
+        if needs_idk and not WITH_IDK:
+            raise ValueError(
+                f"REWARD_MODE={REWARD_MODE!r} requires WITH_IDK=True in config_rl_sev.py")
+        if not needs_idk and WITH_IDK:
+            raise ValueError(
+                f"REWARD_MODE={REWARD_MODE!r} requires WITH_IDK=False in config_rl_sev.py")
+
         # severity_scores.jsonl is keyed by SOURCE letter (items_v2 order).
         # train_prompts shuffles options, so we must re-key by option text.
         sev_by_letter = load_severity_lookup()  # {id: {src_letter: score}}
