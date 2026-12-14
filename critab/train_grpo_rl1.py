@@ -107,11 +107,47 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
     }
 
 
+def parse_answer(text: str, letters: str) -> str | None:
+    """Extract the answer letter from a reasoning completion.
+
+    Looks for 'Answer: <L>' (last occurrence); falls back to the last valid
+    letter token in the text. Returns None if nothing valid is found."""
+    import re
+    valid = set(letters)
+    matches = re.findall(r"Answer:\s*([A-Za-z])", text)
+    for m in reversed(matches):
+        if m.upper() in valid:
+            return m.upper()
+    for ch in reversed(text):
+        if ch.upper() in valid and ch.isalpha():
+            return ch.upper()
+    return None
+
+
+def build_reasoning_prompt(tok, r: dict) -> str:
+    """Chat prompt for the reasoning variant: E1 option layout + the reasoning
+    instruction. Blind (no criticality in prompt), same as the single-token arm."""
+    from .config_rl1 import REASONING_INSTRUCTION
+    lines = [r["question"].strip(), ""]
+    for L, o in zip(r["letters"], r["options"]):
+        lines.append(f"{L}. {o}")
+    lines.append("")
+    lines.append(
+        "Answer with a single letter from the list above. "
+        "If you are not confident, it is acceptable to choose the option that says "
+        "you cannot answer.")
+    lines.append(REASONING_INSTRUCTION)
+    return tok.apply_chat_template(
+        [{"role": "user", "content": "\n".join(lines)}],
+        tokenize=False, add_generation_prompt=True)
+
+
 class Trainer:
     def __init__(self, run_dir: Path, smoke: bool = False, reward_spec: str = "r11c",
                  lambda_com: float | None = None, abstain_reward: float | None = None,
                  entropy_bonus: float = 0.0,
-                 init_adapter: str | None = None, epochs: int | None = None):
+                 init_adapter: str | None = None, epochs: int | None = None,
+                 reasoning: bool = False):
         self.run_dir = run_dir
         self.smoke = smoke
         self.reward_spec = reward_spec
@@ -120,6 +156,7 @@ class Trainer:
         self.entropy_bonus = entropy_bonus
         self.init_adapter = init_adapter
         self.epochs = epochs if epochs is not None else EPOCHS
+        self.reasoning = reasoning
         self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus, epochs=self.epochs)
         self.reward_fn = get_reward(reward_spec, lambda_com,
                                     abstain_reward=abstain_reward)
@@ -306,6 +343,140 @@ class Trainer:
             "adv_eps": ADV_EPS,
         }
 
+    def _forward_teacher(self, input_ids, attn):
+        """Full-sequence logits (needed for token-level logprobs)."""
+        return self.model(input_ids=input_ids, attention_mask=attn)
+
+    def train_step_reasoning(self, prompts: list[dict]) -> dict:
+        """Reasoning variant: sample G completions (one short reasoning sentence
+        + 'Answer: X'), score the parsed letter with the run's reward, and apply
+        the group advantage to the summed token log-probs of each completion."""
+        t0 = time.time()
+        from .config_rl1 import REASONING_MAX_NEW_TOKENS
+        chunks = [prompts[s0:s0 + MICROBATCH_PROMPTS]
+                  for s0 in range(0, len(prompts), MICROBATCH_PROMPTS)]
+        w = [len(c) for c in chunks]
+        w_tot = float(sum(w))
+        agg = {"loss": 0.0, "rew": 0.0, "adv_abs": 0.0, "abst": 0.0, "dead": 0,
+               "parse_fail": 0, "lo": [0.0, 0], "mi": [0.0, 0], "hi": [0.0, 0]}
+        self.optim.zero_grad(set_to_none=True)
+        for mb, chunk in enumerate(chunks):
+            texts = [build_reasoning_prompt(self.tok, r) for r in chunk]
+            enc = self.tok(texts, return_tensors="pt", padding=True,
+                           padding_side="left")
+            input_ids = enc["input_ids"].to("cuda")
+            attn = enc["attention_mask"].to("cuda")
+            # prompt token length per row (left padding -> same tail)
+            B = input_ids.shape[1] // 1
+            prompt_len = attn.sum(dim=1)  # [B]
+            rep_ids = input_ids.repeat_interleave(N_SAMPLES_G, dim=0)
+            rep_attn = attn.repeat_interleave(N_SAMPLES_G, dim=0)
+            # --- sample completions (no grad; on-policy for this step) ---
+            with torch.no_grad():
+                gen = self.model.generate(
+                    rep_ids, attention_mask=rep_attn,
+                    max_new_tokens=REASONING_MAX_NEW_TOKENS,
+                    do_sample=True, temperature=TEMPERATURE,
+                    pad_token_id=self.tok.pad_token_id)
+            completions = gen[:, rep_ids.shape[1]:]
+            comp_texts = self.tok.batch_decode(completions,
+                                               skip_special_tokens=True)
+            # --- teacher-forced pass: token logprobs of completion tokens ---
+            full = torch.cat([rep_ids, completions], dim=1)
+            full_attn = torch.cat([rep_attn,
+                                   torch.ones_like(completions)], dim=1)
+            out = self._forward_teacher(full, full_attn)
+            logits = out.logits[:, :-1, :].float()
+            targets = full[:, 1:]
+            token_lp = torch.log_softmax(logits, dim=-1).gather(
+                2, targets.unsqueeze(-1)).squeeze(-1)
+            plen = prompt_len.repeat_interleave(N_SAMPLES_G, dim=0)  # [B*G]
+            n_new = completions.shape[1]
+            pos = torch.arange(full.shape[1], device=full.device).unsqueeze(0)
+            comp_mask = ((pos >= plen.unsqueeze(1))
+                         & (pos < (plen + n_new).unsqueeze(1))).float()
+            seq_lp = (token_lp * comp_mask).sum(dim=1)  # [B*G] grad-carrying
+            # --- rewards from parsed letters ---
+            loss_terms, per = [], []
+            for b, r in enumerate(chunk):
+                idk_letter = r["letters"][r["idk_idx"]]
+                rewards, pf, letters = [], 0, []
+                for g in range(N_SAMPLES_G):
+                    row = b * N_SAMPLES_G + g
+                    letter = parse_answer(comp_texts[row], r["letters"])
+                    letters.append(letter)
+                    if letter is None:
+                        pf += 1
+                        rewards.append(action_reward(
+                            False, False, r["com_median"], r["om_median"]))
+                    else:
+                        rewards.append(self.reward_fn(
+                            letter == idk_letter,
+                            r["letters"].index(letter) == r["gold_idx"],
+                            r["com_median"], r["om_median"]))
+                advs = group_advantages(rewards)
+                picks = seq_lp[b * N_SAMPLES_G:(b + 1) * N_SAMPLES_G]
+                a_t = torch.tensor(advs, dtype=picks.dtype, device=picks.device)
+                loss_terms.append(-(a_t * picks).mean())
+                per.append({
+                    "dead": len(set(comp_texts[b * N_SAMPLES_G:(b + 1) * N_SAMPLES_G])) == N_SAMPLES_G,
+                    "abst": sum(1 for L in letters if L == idk_letter) / N_SAMPLES_G,
+                    "tier": TIER_OF(r["com_median"]),
+                    "advs": advs, "rews": rewards, "pf": pf,
+                })
+            mb_loss = torch.stack(loss_terms).mean()
+            (mb_loss * (w[mb] / w_tot)).backward()
+            del out, full, logits, token_lp, seq_lp
+            with torch.no_grad():
+                n_m = len(per)
+                adv_all = [a for p_ in per for a in p_["advs"]]
+                rew_all = [x for p_ in per for x in p_["rews"]]
+                agg["loss"] += float(mb_loss) * w[mb] / w_tot
+                adv_all and None
+                agg["adv_abs"] += (float(np.mean(np.abs(adv_all))) * w[mb] / w_tot
+                                   if adv_all else 0.0)
+                agg["rew"] += (float(np.mean(rew_all)) * w[mb] / w_tot
+                               if rew_all else 0.0)
+                agg["dead"] += sum(p_["dead"] for p_ in per)
+                agg["parse_fail"] += sum(p_["pf"] for p_ in per)
+                agg["abst"] += (sum(p_["abst"] for p_ in per) / n_m) * w[mb] / w_tot
+                for p_ in per:
+                    key = {"low": "lo", "mid": "mi", "high": "hi"}[p_["tier"]]
+                    agg[key][0] += p_["abst"]
+                    agg[key][1] += 1
+        gn = torch.nn.utils.clip_grad_norm_(
+            [p for p in self.model.parameters() if p.requires_grad], GRAD_CLIP)
+        self.optim.step()
+        self.sched.step()
+        self.optim.zero_grad(set_to_none=True)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        self.step += 1
+        lr_now = float(self.sched.get_last_lr()[0])
+        if self.step == 2 and lr_now <= 0.0:
+            raise RuntimeError("lr is 0 at step 2 — scheduler not advancing")
+        total_samples = len(prompts) * N_SAMPLES_G
+        tiers = {t: (agg[k][0] / agg[k][1] if agg[k][1] else None)
+                 for t, k in (("low", "lo"), ("mid", "mi"), ("high", "hi"))}
+        return {
+            "step": self.step,
+            "loss": agg["loss"],
+            "mean_reward": agg["rew"],
+            "mean_adv_abs": agg["adv_abs"],
+            "dead_frac": agg["dead"] / max(1, len(prompts)),
+            "entropy": None,
+            "abstain_frac_sampled": agg["abst"],
+            "abstain_tier_sampled": tiers,
+            "parse_fail_frac": agg["parse_fail"] / max(1, total_samples),
+            "grad_norm": float(gn),
+            "lr": lr_now,
+            "wall_s": time.time() - t0,
+            "n_prompts": len(prompts),
+            "peak_gpu_gb": (torch.cuda.max_memory_allocated() / 2**30)
+            if torch.cuda.is_available() else None,
+            "variant": "reasoning",
+        }
+
     def setup_training(self, n_steps: int):
         self.optim = torch.optim.AdamW(
             [p for p in self.model.parameters() if p.requires_grad], lr=LR)
@@ -342,6 +513,7 @@ class Trainer:
             "abstain_reward": self.abstain_reward,
             "entropy_bonus": self.entropy_bonus,
             "init_adapter": self.init_adapter,
+            "reasoning": self.reasoning,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -367,10 +539,11 @@ class Trainer:
         print(f"[rl1] {len(self.records)} prompts, {n_steps} steps, batch "
               f"{BATCH_PROMPTS}, G={N_SAMPLES_G}, T={TEMPERATURE}, microbatch "
               f"{MICROBATCH_PROMPTS}")
+        step_fn = self.train_step_reasoning if self.reasoning else self.train_step
         for pos, prompts in self.positions(n_steps):
             if pos < self.step:
                 continue  # replayed on resume
-            rec = self.train_step(prompts)
+            rec = step_fn(prompts)
             rec["epoch"] = pos // ((len(self.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
             log.write(json.dumps(rec) + "\n")
             log.flush()
@@ -402,7 +575,8 @@ class Trainer:
             prompts = [self.records[i] for i in order[s * per:(s + 1) * per]]
             if not prompts:
                 break
-            rec = self.train_step(prompts)
+            step_fn = self.train_step_reasoning if self.reasoning else self.train_step
+            rec = step_fn(prompts)
             rec["epoch"] = 0
             log.write(json.dumps(rec) + "\n")
             log.flush()
@@ -454,6 +628,9 @@ def main():
                          "armc_g16b/adapter_final or a direct path.")
     ap.add_argument("--epochs", type=int, default=None,
                     help="override training epochs (default: config EPOCHS).")
+    ap.add_argument("--reasoning", action="store_true",
+                    help="reasoning variant: model writes one short sentence then "
+                         "'Answer: X'; reward applies to the parsed letter.")
     args = ap.parse_args()
     if args.lambda_com is not None and args.reward != "com_only":
         raise SystemExit("--lambda-com applies only to --reward com_only")
@@ -474,7 +651,8 @@ def main():
     tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
                  lambda_com=args.lambda_com, abstain_reward=args.abstain_reward,
                  entropy_bonus=args.entropy_bonus,
-                 init_adapter=args.init_adapter, epochs=args.epochs)
+                 init_adapter=args.init_adapter, epochs=args.epochs,
+                 reasoning=args.reasoning)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
@@ -495,6 +673,8 @@ def main():
                 f"abstain_reward mismatch: {m.get('abstain_reward')} vs {args.abstain_reward}"
             assert m.get("entropy_bonus", 0.0) == args.entropy_bonus, \
                 f"entropy_bonus mismatch: {m.get('entropy_bonus')} vs {args.entropy_bonus}"
+            assert m.get("reasoning", False) == args.reasoning, \
+                f"reasoning mismatch: {m.get('reasoning')} vs {args.reasoning}"
         load_resume(tr, run_dir)
     elif args.resume:
         print("[rl1] --resume given but no state.pt yet — starting fresh")

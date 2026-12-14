@@ -35,6 +35,7 @@ ABSTAIN="${ABSTAIN:-}"        # abstain payoff for com_only (e.g. 0, 0.25); empt
 ENTROPY_BONUS="${ENTROPY_BONUS:-}"  # e.g. 0.01; empty = off
 INIT_ADAPTER="${INIT_ADAPTER:-}"    # stage-2 curriculum init, e.g. armc_g16b/adapter_final
 EPOCHS="${EPOCHS:-}"                # override training epochs (default: config, 10)
+REASONING="${REASONING:-}"          # set to 1 for the reasoning variant (generation)
 ENV_DIR=/scratch/$USER/envs/critab
 PROJECT=/scratch/$USER/criticality-aware-abstention
 export HF_HOME=/scratch/$USER/.cache/huggingface
@@ -57,6 +58,7 @@ if [ -n "${ABSTAIN}" ]; then REWARD_ARGS+=(--abstain-reward "${ABSTAIN}"); fi
 if [ -n "${ENTROPY_BONUS}" ]; then REWARD_ARGS+=(--entropy-bonus "${ENTROPY_BONUS}"); fi
 if [ -n "${INIT_ADAPTER}" ]; then REWARD_ARGS+=(--init-adapter "${INIT_ADAPTER}"); fi
 if [ -n "${EPOCHS}" ]; then REWARD_ARGS+=(--epochs "${EPOCHS}"); fi
+if [ "${REASONING}" = "1" ]; then REWARD_ARGS+=(--reasoning); fi
 cd "$PROJECT"
 
 echo "=== rl1 job $SLURM_JOB_ID mode=$MODE run_id=$RUN_ID reward=$REWARD lambda_com=${LAMBDA_COM:-default} node=$(hostname) ==="
@@ -85,7 +87,11 @@ elif [ "$MODE" = "full" ]; then
   echo "=== GATES PASSED — training ${RUN_ID} (reward=${REWARD}) ==="
   $PYTHON -m critab.train_grpo_rl1 --run-dir "data/exp_rl1/${RUN_ID}" --resume "${REWARD_ARGS[@]}"
   echo "=== readout (test + calib) ==="
-  $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
+  if [ "${REASONING}" = "1" ]; then
+    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib --reasoning
+  else
+    $PYTHON -m critab.readout_rl1 --run-id "${RUN_ID}" --with-calib
+  fi
 else
   echo "unknown MODE=$MODE" && exit 1
 fi

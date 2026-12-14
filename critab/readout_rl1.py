@@ -21,12 +21,23 @@ def main():
                     help="subdirectory of the run dir holding the adapter")
     ap.add_argument("--with-calib", action="store_true")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--reasoning", action="store_true",
+                    help="generation-based readout (reasoning variant)")
     args = ap.parse_args()
     run_dir = RL1_DATA_DIR / args.run_id
     adapter = run_dir / args.adapter
 
     model, tok = load_model(adapter_dir=adapter)
     test = [json.loads(l) for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")]
+    if args.reasoning:
+        from .confidence_rl1 import readout_reasoning
+        readout_reasoning(model, tok, test, run_dir / "readout_test.jsonl",
+                          batch_size=args.batch_size)
+        if args.with_calib:
+            train = [json.loads(l) for l in open(RL1_DATA_DIR / "train_prompts.jsonl")]
+            readout_reasoning(model, tok, train, run_dir / "readout_calib.jsonl",
+                              batch_size=args.batch_size)
+        return
     readout(model, tok, test, run_dir / "readout_test.jsonl",
             batch_size=args.batch_size)
     if args.with_calib:

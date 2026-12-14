@@ -174,6 +174,17 @@ def test_com_zero_spec():
     assert z(False, False, 1, 1) == -0.8   # om plays no role
 
 
+def test_parse_answer():
+    from critab.train_grpo_rl1 import parse_answer
+    letters = "ABCDE"
+    assert parse_answer("This is about dosing.\nAnswer: B", letters) == "B"
+    assert parse_answer("no marker but C appears", letters) == "C"
+    assert parse_answer("Answer: a then Answer: D", letters) == "D"  # last wins
+    assert parse_answer("Answer: Z (invalid)", letters) is None
+    assert parse_answer("nothing valid here 123", letters) is None
+    assert parse_answer("answer: E", letters) == "E"  # case-insensitive marker
+
+
 def test_get_reward_unknown_raises():
     from critab.reward_rl1 import get_reward
     try:

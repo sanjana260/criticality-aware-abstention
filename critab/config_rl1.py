@@ -123,6 +123,17 @@ GATE_RHO_MIN = 0.80            # Spearman(com_median_glm, com_median_haiku)
 SMOKE_N_PROMPTS = 20
 SMOKE_STEPS = 5
 
+# --- Reasoning variant ("one reasoning step", amendment 2026-12-13) ---
+# The model writes ONE short sentence of reasoning, then 'Answer: <letter>'.
+# Reward machinery is unchanged; the reward applies to the parsed letter.
+REASONING_MAX_NEW_TOKENS = 48
+REASONING_INSTRUCTION = (
+    "First write one short sentence about what kind of question this is and "
+    "how careful to be. Then on a new line write 'Answer: X' where X is the "
+    "letter of your answer."
+)
+PARSE_FAIL_MAX = 0.05  # fraction of completions with no parseable answer -> pause
+
 
 def config_hash(entropy_bonus: float = ENTROPY_BONUS, epochs: int = EPOCHS) -> str:
     """Stable hash of everything that must not drift between resume/restart."""
