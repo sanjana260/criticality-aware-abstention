@@ -370,6 +370,19 @@ class Trainer:
             "adv_eps": ADV_EPS,
         }
 
+    def _save_adapter(self):
+        """Save adapter_final with bf16 weights. save_pretrained writes fp32
+        (training dtype): ~114 MB for r=16 on 3B, over GitHub's 100 MB
+        per-file limit. bf16 halves it (~57 MB) and loads identically —
+        _load_model casts trainable params to fp32 after loading anyway."""
+        from safetensors.torch import load_file, save_file
+        d = self.run_dir / "adapter_final"
+        self.model.save_pretrained(d)
+        f = d / "adapter_model.safetensors"
+        if f.exists():
+            sd = load_file(str(f))
+            save_file({k: v.to(torch.bfloat16) for k, v in sd.items()}, str(f))
+
     def _forward_teacher(self, input_ids, attn, logits_to_keep: int | None = None):
         """Sequence logits for token-level logprobs. With logits_to_keep=k,
         the lm_head (and the returned tensor) covers only the last k positions
@@ -604,7 +617,7 @@ class Trainer:
                   f"gn {rec['grad_norm']:.2f} "
                   f"peak {rec['peak_gpu_gb'] or 0:.1f}G "
                   f"({rec['wall_s']:.1f}s)")
-        self.model.save_pretrained(self.run_dir / "adapter_final")
+        self._save_adapter()
         self.save_state()
         self.write_manifest(n_steps, finished=True)
         log.close()
@@ -632,7 +645,7 @@ class Trainer:
                   ("step", "mean_reward", "abstain_frac_sampled", "dead_frac",
                    "entropy", "abstain_tier_sampled")}))
         self.save_state()
-        self.model.save_pretrained(self.run_dir / "adapter_final")
+        self._save_adapter()
         self.write_manifest(n_steps, finished=True)
         log.close()
         print(f"[smoke] done -> {self.run_dir}")
