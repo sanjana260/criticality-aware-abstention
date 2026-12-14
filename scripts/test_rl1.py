@@ -153,6 +153,17 @@ def test_com_weighted_parametric():
     assert get_reward("com_only")(False, False, 5, 5) == -4.0
 
 
+def test_com_only_parametric_abstain():
+    from critab.reward_rl1 import get_reward
+    paid = get_reward("com_only", lambda_com=4.0, abstain_reward=0.25)
+    free = get_reward("com_only", abstain_reward=0.0)
+    dflt = get_reward("com_only")
+    for f, a in ((paid, 0.25), (free, 0.0), (dflt, -0.25)):
+        assert f(True, False, 5, 5) == a          # abstain payoff, om ignored
+        assert f(False, False, 5, 5) == -4.0
+        assert f(False, True, 3, 3) == 1.0
+
+
 def test_com_zero_spec():
     from critab.reward_rl1 import get_reward
     z = get_reward("com_zero")

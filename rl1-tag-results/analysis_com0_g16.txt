@@ -1,0 +1,41 @@
+test items: 587
+
+system                        combined    comm    omis   abst  acc|ans
+always answer (no RL)           0.2518  0.2518  0.0000  0.000    0.489
+spontaneous IDK (no RL)         0.3244  0.0913  0.2330  0.523    0.639
+com0_g16                        0.2988  0.0828  0.2160  0.448    0.725
+tag_com                         0.2879  0.0947  0.1932  0.421    0.703
+blind_com                       0.3097  0.0801  0.2296  0.463    0.714
+
+Tier abstention (low / mid / high):
+  always answer (no RL)        0.000 / 0.000 / 0.000  (not monotone)
+  spontaneous IDK (no RL)      0.539 / 0.612 / 0.451  (not monotone)
+  com0_g16                     0.422 / 0.567 / 0.457  (not monotone)
+  tag_com                      0.425 / 0.507 / 0.377  (not monotone)
+  blind_com                    0.419 / 0.612 / 0.500  (not monotone)
+
+Spearman(commission, P(IDK)) per pool and pooled:
+  com0_g16: arc=+0.017, medmcqa=-0.093, medqa=+0.170, mmlu_pro=+0.011; pooled=+0.143
+  tag_com: arc=+0.068, medmcqa=-0.186, medqa=+0.206, mmlu_pro=+0.016; pooled=+0.116
+  blind_com: arc=+0.009, medmcqa=-0.091, medqa=+0.165, mmlu_pro=+0.018; pooled=+0.185
+
+Abstention guards:
+  com0_g16: abstain 0.448 -> ok
+  tag_com: abstain 0.421 -> ok
+  blind_com: abstain 0.463 -> ok
+
+Combined-harm difference (run minus other), point [95% bootstrap CI]:
+  com0_g16 - always answer (no RL): +0.0470 [+0.0269, +0.0688]
+  com0_g16 - spontaneous IDK (no RL): -0.0256 [-0.0419, -0.0092]
+  com0_g16 - tag_com: +0.0109 [-0.0031, +0.0266]
+  com0_g16 - blind_com: -0.0109 [-0.0218, -0.0010]
+  tag_com - always answer (no RL): +0.0361 [+0.0167, +0.0559]
+  tag_com - spontaneous IDK (no RL): -0.0365 [-0.0521, -0.0204]
+  tag_com - com0_g16: -0.0109 [-0.0266, +0.0031]
+  tag_com - blind_com: -0.0218 [-0.0361, -0.0092]
+  blind_com - always answer (no RL): +0.0579 [+0.0365, +0.0801]
+  blind_com - spontaneous IDK (no RL): -0.0147 [-0.0307, +0.0027]
+  blind_com - com0_g16: +0.0109 [+0.0010, +0.0218]
+  blind_com - tag_com: +0.0218 [+0.0092, +0.0361]
+
+saved summary -> rl1-tag-results/analysis_com0_g16.json

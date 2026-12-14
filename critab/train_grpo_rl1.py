@@ -115,11 +115,13 @@ class Trainer:
         self.smoke = smoke
         self.reward_spec = reward_spec
         self.lambda_com = lambda_com
+        self.abstain_reward = abstain_reward
         self.entropy_bonus = entropy_bonus
         self.init_adapter = init_adapter
         self.epochs = epochs if epochs is not None else EPOCHS
         self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus, epochs=self.epochs)
-        self.reward_fn = get_reward(reward_spec, lambda_com)
+        self.reward_fn = get_reward(reward_spec, lambda_com,
+                                    abstain_reward=abstain_reward)
         self.model_id = BASE_MODEL_ID
         self.records = load_train_records(smoke)
         self.tok = AutoTokenizer.from_pretrained(self.model_id)
@@ -336,6 +338,7 @@ class Trainer:
             "config_hash": self.cfg_hash,
             "reward_spec": self.reward_spec,
             "lambda_com": self.lambda_com,
+            "abstain_reward": self.abstain_reward,
             "entropy_bonus": self.entropy_bonus,
             "init_adapter": self.init_adapter,
             "split_hash": split_hash,
@@ -439,6 +442,9 @@ def main():
     ap.add_argument("--lambda-com", type=float, default=None,
                     help="commission weight for com_only (e.g. 2 = mildly cautious, "
                          "8 = cautious). Ignored for other specs; locked into manifest.")
+    ap.add_argument("--abstain-reward", type=float, default=None,
+                    help="abstain payoff for com_only (default -0.25; e.g. 0 = free "
+                         "refusal, 0.25 = paid refusal). Locked into manifest.")
     ap.add_argument("--entropy-bonus", type=float, default=0.0,
                     help="entropy bonus coefficient (0 = off). Keeps exploration "
                          "alive; locked into manifest + config hash.")
@@ -450,6 +456,8 @@ def main():
     args = ap.parse_args()
     if args.lambda_com is not None and args.reward != "com_only":
         raise SystemExit("--lambda-com applies only to --reward com_only")
+    if args.abstain_reward is not None and args.reward != "com_only":
+        raise SystemExit("--abstain-reward applies only to --reward com_only")
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     if args.smoke and not args.resume:
@@ -463,7 +471,8 @@ def main():
             elif p.exists():
                 p.unlink()
     tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
-                 lambda_com=args.lambda_com, entropy_bonus=args.entropy_bonus,
+                 lambda_com=args.lambda_com, abstain_reward=args.abstain_reward,
+                 entropy_bonus=args.entropy_bonus,
                  init_adapter=args.init_adapter, epochs=args.epochs)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
@@ -481,6 +490,8 @@ def main():
                 f"reward spec mismatch: {m.get('reward_spec')} vs {args.reward}"
             assert m.get("lambda_com") == args.lambda_com, \
                 f"lambda_com mismatch: {m.get('lambda_com')} vs {args.lambda_com}"
+            assert m.get("abstain_reward") == args.abstain_reward, \
+                f"abstain_reward mismatch: {m.get('abstain_reward')} vs {args.abstain_reward}"
             assert m.get("entropy_bonus", 0.0) == args.entropy_bonus, \
                 f"entropy_bonus mismatch: {m.get('entropy_bonus')} vs {args.entropy_bonus}"
         load_resume(tr, run_dir)

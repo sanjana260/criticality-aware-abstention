@@ -1,0 +1,377 @@
+=== rl1 job 77428 mode=full run_id=com0_g16 reward=com_zero lambda_com=default node=b-19-2 ===
+GPU 0: NVIDIA A100-SXM4-40GB (UUID: GPU-f51ee76f-664d-676c-e74b-a5a849742ab4)
+torch 2.14.1+cu126 cuda True transformers 5.27.1
+=== GATE 1/3: parity (untrained CUDA readout vs E3 MPS artifacts) ===
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:   0%|          | 1/434 [00:02<16:23,  2.27s/it]Loading weights:  23%|██▎       | 100/434 [00:02<00:05, 58.75it/s]Loading weights:  36%|███▌      | 155/434 [00:03<00:04, 65.91it/s]Loading weights:  44%|████▎     | 189/434 [00:03<00:03, 69.96it/s]Loading weights:  49%|████▉     | 213/434 [00:03<00:03, 72.92it/s]Loading weights:  53%|█████▎    | 232/434 [00:04<00:02, 73.64it/s]Loading weights:  57%|█████▋    | 247/434 [00:04<00:02, 78.12it/s]Loading weights:  60%|██████    | 261/434 [00:04<00:02, 82.21it/s]Loading weights:  63%|██████▎   | 274/434 [00:04<00:01, 84.84it/s]Loading weights:  66%|██████▌   | 286/434 [00:04<00:01, 85.06it/s]Loading weights:  68%|██████▊   | 297/434 [00:04<00:01, 87.22it/s]Loading weights:  71%|███████   | 308/434 [00:04<00:01, 84.77it/s]Loading weights:  73%|███████▎  | 318/434 [00:04<00:01, 80.62it/s]Loading weights:  76%|███████▌  | 328/434 [00:05<00:01, 84.65it/s]Loading weights:  78%|███████▊  | 339/434 [00:05<00:01, 81.43it/s]Loading weights:  81%|████████  | 351/434 [00:05<00:00, 84.54it/s]Loading weights:  84%|████████▎ | 363/434 [00:05<00:00, 86.30it/s]Loading weights:  86%|████████▋ | 375/434 [00:05<00:00, 84.64it/s]Loading weights:  89%|████████▉ | 387/434 [00:05<00:00, 87.41it/s]Loading weights:  92%|█████████▏| 399/434 [00:05<00:00, 88.63it/s]Loading weights:  95%|█████████▍| 411/434 [00:06<00:00, 87.21it/s]Loading weights:  97%|█████████▋| 423/434 [00:06<00:00, 89.17it/s]Loading weights: 100%|██████████| 434/434 [00:06<00:00, 70.40it/s]
+[readout] wrote 0 rows -> data/exp_rl1/parity/readout_calib_base.jsonl
+{
+  "git_sha": "c8760ba",
+  "amendment": "Parity gate amended from numeric maxima (max|dlogit|<=0.05, max|dp|<=0.02) to behavioral criteria (argmax>=0.98, Spearman>0.999, mean|dp|<=0.002); original tolerance derived from fp16 storage rounding, which does not bound cross-hardware kernel/version drift (measured max|dlogit| 0.5 with Spearman 0.99991). User-approved 2026-12-08.",
+  "n": 1370,
+  "argmax_agreement": 0.9963503649635036,
+  "argmax_min": 0.98,
+  "near_tie_flips": 0,
+  "mean_abs_dprob": 0.001490259008094633,
+  "mean_dp_allowed": 0.002,
+  "spearman_p_idk": 0.9998490730373822,
+  "rho_min": 0.999,
+  "max_abs_dlogit": 0.5625,
+  "max_abs_dprob_p_gt_1e-3": 0.07083630561828613,
+  "excluded_probs_le_1e-6": 3296,
+  "passed": true
+}
+[parity] VERDICT: PASS
+=== GATE 2/3: smoke (20 prompts x 5 steps, sandbox, fresh) ===
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:  18%|█▊        | 77/434 [00:00<00:00, 710.80it/s]Loading weights:  34%|███▍      | 149/434 [00:00<00:00, 688.95it/s]Loading weights:  50%|█████     | 219/434 [00:00<00:00, 655.01it/s]Loading weights:  67%|██████▋   | 291/434 [00:00<00:00, 652.27it/s]Loading weights:  82%|████████▏ | 357/434 [00:00<00:00, 635.87it/s]Loading weights:  97%|█████████▋| 423/434 [00:00<00:00, 631.74it/s]Loading weights: 100%|██████████| 434/434 [00:00<00:00, 660.42it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 428.05it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 601.20it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 930.06it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3315: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[rl1] checkpointing=True use_cache=False mode=train
+trainable params: 29,933,568 || all params: 3,115,872,256 || trainable%: 0.9607
+[smoke] {"step": 1, "mean_reward": -0.11250000000000002, "abstain_frac_sampled": 0.921875, "dead_frac": 0.5, "entropy": 0.18897109892486696, "abstain_tier_sampled": {"low": 0.84375, "mid": 1.0, "high": 1.0}}
+[smoke] {"step": 2, "mean_reward": -1.4625, "abstain_frac_sampled": 0.375, "dead_frac": 0.5, "entropy": 0.33662119411019376, "abstain_tier_sampled": {"low": 0.5, "mid": null, "high": 0.0}}
+[smoke] {"step": 3, "mean_reward": -0.5, "abstain_frac_sampled": 0.25, "dead_frac": 1.0, "entropy": 0.036206291859343764, "abstain_tier_sampled": {"low": 1.0, "mid": null, "high": 0.0}}
+[smoke] {"step": 4, "mean_reward": -0.28437499999999993, "abstain_frac_sampled": 0.59375, "dead_frac": 0.5, "entropy": 0.22182672205814802, "abstain_tier_sampled": {"low": 0.59375, "mid": 0.1875, "high": 1.0}}
+[smoke] {"step": 5, "mean_reward": 0.265625, "abstain_frac_sampled": 0.734375, "dead_frac": 0.75, "entropy": 0.09050475240027822, "abstain_tier_sampled": {"low": 0.5, "mid": null, "high": 0.96875}}
+[smoke] done -> data/exp_rl1_smoke/com0_g16
+=== GATE 3/3: resume exercise (reload smoke state, train on from it) ===
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:  15%|█▍        | 64/434 [00:00<00:00, 611.32it/s]Loading weights:  29%|██▉       | 126/434 [00:00<00:00, 591.55it/s]Loading weights:  45%|████▍     | 195/434 [00:00<00:00, 629.24it/s]Loading weights:  60%|█████▉    | 259/434 [00:00<00:00, 616.57it/s]Loading weights:  74%|███████▍  | 321/434 [00:00<00:00, 614.56it/s]Loading weights:  89%|████████▉ | 387/434 [00:00<00:00, 628.09it/s]Loading weights: 100%|██████████| 434/434 [00:00<00:00, 633.34it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1082.32it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1148.14it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 1584.55it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3315: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[rl1] checkpointing=True use_cache=False mode=train
+trainable params: 29,933,568 || all params: 3,115,872,256 || trainable%: 0.9607
+[rl1] resumed at step 5
+[smoke] {"step": 6, "mean_reward": 0.0, "abstain_frac_sampled": 1.0, "dead_frac": 1.0, "entropy": 0.02373198298686674, "abstain_tier_sampled": {"low": 1.0, "mid": 1.0, "high": 1.0}}
+[smoke] {"step": 7, "mean_reward": -1.209375, "abstain_frac_sampled": 0.59375, "dead_frac": 0.75, "entropy": 0.22366396856523352, "abstain_tier_sampled": {"low": 0.7916666666666666, "mid": null, "high": 0.0}}
+[smoke] {"step": 8, "mean_reward": -0.421875, "abstain_frac_sampled": 0.25, "dead_frac": 0.75, "entropy": 0.09798379564337267, "abstain_tier_sampled": {"low": 1.0, "mid": null, "high": 0.0}}
+[smoke] {"step": 9, "mean_reward": 0.0, "abstain_frac_sampled": 1.0, "dead_frac": 1.0, "entropy": 0.015673216582394067, "abstain_tier_sampled": {"low": 1.0, "mid": 1.0, "high": 1.0}}
+[smoke] {"step": 10, "mean_reward": 0.234375, "abstain_frac_sampled": 0.765625, "dead_frac": 0.75, "entropy": 0.09252521348747678, "abstain_tier_sampled": {"low": 0.53125, "mid": null, "high": 1.0}}
+[smoke] done -> data/exp_rl1_smoke/com0_g16
+=== GATES PASSED — training com0_g16 (reward=com_zero) ===
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:  18%|█▊        | 76/434 [00:00<00:00, 727.81it/s]Loading weights:  34%|███▍      | 149/434 [00:00<00:00, 672.85it/s]Loading weights:  50%|█████     | 219/434 [00:00<00:00, 654.50it/s]Loading weights:  66%|██████▌   | 285/434 [00:00<00:00, 624.02it/s]Loading weights:  81%|████████▏ | 353/434 [00:00<00:00, 621.38it/s]Loading weights:  97%|█████████▋| 423/434 [00:00<00:00, 645.87it/s]Loading weights: 100%|██████████| 434/434 [00:00<00:00, 656.36it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3207: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1069.55it/s]
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1143.56it/s]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 1517.16it/s]
+/scratch/nsp8383/envs/critab/lib/python3.11/site-packages/transformers/modeling_utils.py:3315: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[rl1] checkpointing=True use_cache=False mode=train
+trainable params: 29,933,568 || all params: 3,115,872,256 || trainable%: 0.9607
+[rl1] --resume given but no state.pt yet — starting fresh
+[rl1] 1370 prompts, 290 steps, batch 48, G=16, T=1.0, microbatch 4
+[rl1] step 1/290 rew -0.017 abst 0.577 dead 0.67 ent 0.19 gn 19.62 peak 6.7G (8.4s)
+[rl1] step 2/290 rew 0.045 abst 0.569 dead 0.81 ent 0.15 gn 7.06 peak 7.1G (5.9s)
+[rl1] step 3/290 rew -0.231 abst 0.529 dead 0.69 ent 0.24 gn 9.57 peak 7.2G (6.2s)
+[rl1] step 4/290 rew -0.307 abst 0.585 dead 0.62 ent 0.25 gn 17.55 peak 7.4G (6.3s)
+[rl1] step 5/290 rew -0.380 abst 0.444 dead 0.62 ent 0.34 gn 18.10 peak 6.8G (6.0s)
+[rl1] step 6/290 rew -0.142 abst 0.663 dead 0.75 ent 0.20 gn 9.71 peak 7.3G (6.3s)
+[rl1] step 7/290 rew 0.081 abst 0.775 dead 0.83 ent 0.10 gn 16.34 peak 6.9G (5.9s)
+[rl1] step 8/290 rew 0.108 abst 0.807 dead 0.88 ent 0.08 gn 9.05 peak 7.0G (6.1s)
+[rl1] step 9/290 rew 0.080 abst 0.895 dead 0.85 ent 0.06 gn 22.18 peak 6.9G (6.0s)
+[rl1] step 10/290 rew 0.083 abst 0.914 dead 0.96 ent 0.01 gn 2.72 peak 7.0G (5.9s)
+[rl1] step 11/290 rew 0.025 abst 0.975 dead 0.96 ent 0.01 gn 5.27 peak 7.2G (6.2s)
+[rl1] step 12/290 rew -0.023 abst 0.979 dead 0.94 ent 0.02 gn 8.94 peak 6.9G (5.8s)
+[rl1] step 13/290 rew 0.014 abst 0.956 dead 0.96 ent 0.03 gn 11.74 peak 7.0G (6.0s)
+[rl1] step 14/290 rew 0.088 abst 0.870 dead 0.94 ent 0.03 gn 10.39 peak 6.9G (5.9s)
+[rl1] step 15/290 rew 0.051 abst 0.905 dead 0.94 ent 0.04 gn 13.19 peak 6.9G (5.8s)
+[rl1] step 16/290 rew 0.042 abst 0.833 dead 1.00 ent 0.00 gn 0.00 peak 6.8G (6.0s)
+[rl1] step 17/290 rew 0.080 abst 0.849 dead 0.98 ent 0.01 gn 4.18 peak 6.9G (6.0s)
+[rl1] step 18/290 rew -0.118 abst 0.651 dead 0.88 ent 0.06 gn 13.48 peak 7.0G (6.0s)
+[rl1] step 19/290 rew -0.028 abst 0.816 dead 0.90 ent 0.05 gn 11.50 peak 6.9G (5.8s)
+[rl1] step 20/290 rew 0.078 abst 0.764 dead 0.92 ent 0.02 gn 3.95 peak 6.9G (6.0s)
+[rl1] step 21/290 rew 0.247 abst 0.732 dead 0.90 ent 0.07 gn 9.12 peak 7.0G (5.9s)
+[rl1] step 22/290 rew 0.088 abst 0.641 dead 0.83 ent 0.09 gn 13.06 peak 6.9G (5.7s)
+[rl1] step 23/290 rew 0.220 abst 0.605 dead 0.83 ent 0.09 gn 11.06 peak 7.3G (6.2s)
+[rl1] step 24/290 rew 0.087 abst 0.672 dead 0.81 ent 0.13 gn 12.91 peak 7.0G (5.9s)
+[rl1] step 25/290 rew -0.156 abst 0.613 dead 0.81 ent 0.10 gn 6.37 peak 7.1G (5.8s)
+[rl1] step 26/290 rew 0.096 abst 0.557 dead 0.90 ent 0.06 gn 7.48 peak 7.0G (5.9s)
+[rl1] step 27/290 rew 0.127 abst 0.608 dead 0.85 ent 0.07 gn 4.86 peak 7.0G (5.8s)
+[rl1] step 28/290 rew 0.096 abst 0.561 dead 0.71 ent 0.13 gn 12.81 peak 6.9G (5.9s)
+[rl1] step 29/290 rew -0.313 abst 0.416 dead 0.77 ent 0.15 gn 9.95 peak 6.7G (3.4s)
+[rl1] step 30/290 rew 0.034 abst 0.561 dead 0.88 ent 0.07 gn 6.49 peak 6.9G (5.9s)
+[rl1] step 31/290 rew -0.025 abst 0.514 dead 0.85 ent 0.13 gn 9.40 peak 7.3G (6.1s)
+[rl1] step 32/290 rew -0.174 abst 0.551 dead 0.88 ent 0.06 gn 6.95 peak 7.0G (5.8s)
+[rl1] step 33/290 rew -0.220 abst 0.387 dead 0.81 ent 0.11 gn 5.99 peak 7.0G (5.9s)
+[rl1] step 34/290 rew 0.089 abst 0.379 dead 0.79 ent 0.12 gn 7.10 peak 7.0G (6.0s)
+[rl1] step 35/290 rew 0.004 abst 0.473 dead 0.88 ent 0.08 gn 8.12 peak 6.8G (5.9s)
+[rl1] step 36/290 rew 0.038 abst 0.456 dead 0.75 ent 0.14 gn 8.57 peak 7.1G (5.8s)
+[rl1] step 37/290 rew 0.029 abst 0.557 dead 0.85 ent 0.11 gn 16.54 peak 7.0G (5.9s)
+[rl1] step 38/290 rew -0.088 abst 0.518 dead 0.77 ent 0.11 gn 11.18 peak 7.0G (5.9s)
+[rl1] step 39/290 rew -0.084 abst 0.466 dead 0.85 ent 0.06 gn 8.21 peak 6.9G (5.8s)
+[rl1] step 40/290 rew 0.125 abst 0.555 dead 0.83 ent 0.14 gn 9.86 peak 7.3G (6.1s)
+[rl1] step 41/290 rew 0.156 abst 0.408 dead 0.85 ent 0.09 gn 6.86 peak 7.1G (6.0s)
+[rl1] step 42/290 rew 0.052 abst 0.492 dead 0.85 ent 0.08 gn 9.51 peak 7.0G (5.7s)
+[rl1] step 43/290 rew 0.073 abst 0.500 dead 0.77 ent 0.14 gn 13.64 peak 7.0G (5.9s)
+[rl1] step 44/290 rew 0.299 abst 0.495 dead 0.85 ent 0.08 gn 7.24 peak 7.2G (5.8s)
+[rl1] step 45/290 rew 0.215 abst 0.594 dead 0.94 ent 0.04 gn 5.15 peak 6.8G (5.8s)
+[rl1] step 46/290 rew 0.209 abst 0.561 dead 0.90 ent 0.05 gn 6.21 peak 6.9G (5.7s)
+[rl1] step 47/290 rew 0.141 abst 0.482 dead 0.88 ent 0.06 gn 5.87 peak 6.9G (5.9s)
+[rl1] step 48/290 rew 0.012 abst 0.634 dead 0.83 ent 0.08 gn 14.98 peak 6.8G (5.8s)
+[rl1] step 49/290 rew 0.141 abst 0.534 dead 0.94 ent 0.04 gn 5.67 peak 6.8G (5.7s)
+[rl1] step 50/290 rew 0.221 abst 0.544 dead 0.92 ent 0.06 gn 15.85 peak 6.9G (5.9s)
+[rl1] step 51/290 rew 0.311 abst 0.565 dead 0.90 ent 0.06 gn 19.15 peak 7.4G (6.1s)
+[rl1] step 52/290 rew 0.115 abst 0.703 dead 0.85 ent 0.07 gn 10.54 peak 6.9G (5.9s)
+[rl1] step 53/290 rew 0.176 abst 0.645 dead 0.92 ent 0.04 gn 5.40 peak 6.9G (5.7s)
+[rl1] step 54/290 rew 0.040 abst 0.634 dead 0.90 ent 0.04 gn 6.94 peak 6.8G (5.9s)
+[rl1] step 55/290 rew 0.371 abst 0.538 dead 0.96 ent 0.03 gn 4.41 peak 6.8G (5.9s)
+[rl1] step 56/290 rew 0.244 abst 0.396 dead 0.81 ent 0.11 gn 8.92 peak 6.9G (5.7s)
+[rl1] step 57/290 rew 0.096 abst 0.617 dead 0.88 ent 0.05 gn 9.59 peak 6.8G (5.9s)
+[rl1] step 58/290 rew 0.128 abst 0.368 dead 0.88 ent 0.08 gn 14.42 peak 6.8G (3.3s)
+[rl1] step 59/290 rew 0.256 abst 0.658 dead 0.96 ent 0.03 gn 2.99 peak 7.0G (5.9s)
+[rl1] step 60/290 rew 0.209 abst 0.480 dead 0.92 ent 0.05 gn 8.54 peak 7.0G (5.9s)
+[rl1] step 61/290 rew 0.197 abst 0.628 dead 0.90 ent 0.04 gn 13.83 peak 6.9G (5.7s)
+[rl1] step 62/290 rew 0.323 abst 0.582 dead 0.98 ent 0.02 gn 5.36 peak 7.4G (6.1s)
+[rl1] step 63/290 rew 0.036 abst 0.521 dead 0.90 ent 0.06 gn 7.75 peak 6.8G (5.7s)
+[rl1] step 64/290 rew 0.212 abst 0.552 dead 0.96 ent 0.04 gn 8.26 peak 6.9G (5.9s)
+[rl1] step 65/290 rew 0.178 abst 0.471 dead 0.92 ent 0.04 gn 16.77 peak 7.0G (5.9s)
+[rl1] step 66/290 rew 0.161 abst 0.492 dead 0.83 ent 0.07 gn 9.40 peak 6.9G (5.7s)
+[rl1] step 67/290 rew 0.170 abst 0.714 dead 0.88 ent 0.07 gn 12.34 peak 6.9G (5.9s)
+[rl1] step 68/290 rew 0.414 abst 0.548 dead 0.98 ent 0.02 gn 4.69 peak 6.9G (5.9s)
+[rl1] step 69/290 rew 0.174 abst 0.510 dead 0.92 ent 0.04 gn 7.25 peak 6.9G (5.7s)
+[rl1] step 70/290 rew 0.326 abst 0.525 dead 0.96 ent 0.02 gn 13.32 peak 7.0G (5.9s)
+[rl1] step 71/290 rew 0.205 abst 0.582 dead 0.83 ent 0.07 gn 11.63 peak 7.0G (5.9s)
+[rl1] step 72/290 rew 0.199 abst 0.570 dead 0.92 ent 0.04 gn 5.39 peak 6.8G (5.8s)
+[rl1] step 73/290 rew 0.234 abst 0.599 dead 0.94 ent 0.05 gn 4.04 peak 6.9G (5.6s)
+[rl1] step 74/290 rew 0.147 abst 0.634 dead 0.96 ent 0.04 gn 4.03 peak 7.0G (5.9s)
+[rl1] step 75/290 rew 0.237 abst 0.530 dead 0.92 ent 0.04 gn 11.96 peak 6.9G (5.7s)
+[rl1] step 76/290 rew 0.332 abst 0.566 dead 0.90 ent 0.05 gn 6.86 peak 7.0G (5.9s)
+[rl1] step 77/290 rew 0.204 abst 0.408 dead 0.83 ent 0.07 gn 8.31 peak 7.3G (6.0s)
+[rl1] step 78/290 rew -0.113 abst 0.561 dead 0.90 ent 0.04 gn 5.33 peak 7.1G (5.8s)
+[rl1] step 79/290 rew -0.052 abst 0.458 dead 0.90 ent 0.05 gn 11.15 peak 6.9G (5.9s)
+[rl1] step 80/290 rew 0.146 abst 0.549 dead 0.85 ent 0.08 gn 9.02 peak 7.1G (5.7s)
+[rl1] step 81/290 rew 0.045 abst 0.484 dead 0.94 ent 0.04 gn 16.80 peak 7.3G (6.1s)
+[rl1] step 82/290 rew 0.202 abst 0.505 dead 0.92 ent 0.06 gn 10.20 peak 6.9G (5.9s)
+[rl1] step 83/290 rew -0.008 abst 0.320 dead 0.85 ent 0.09 gn 12.60 peak 7.0G (5.7s)
+[rl1] step 84/290 rew 0.094 abst 0.447 dead 0.85 ent 0.09 gn 11.68 peak 6.9G (5.8s)
+[rl1] step 85/290 rew 0.087 abst 0.470 dead 0.90 ent 0.06 gn 5.80 peak 6.9G (5.9s)
+[rl1] step 86/290 rew 0.052 abst 0.596 dead 0.81 ent 0.11 gn 14.62 peak 7.2G (5.8s)
+[rl1] step 87/290 rew -0.098 abst 0.534 dead 0.85 ent 0.09 gn 7.78 peak 6.7G (3.5s)
+[rl1] step 88/290 rew 0.096 abst 0.536 dead 0.94 ent 0.04 gn 8.83 peak 6.8G (5.7s)
+[rl1] step 89/290 rew 0.149 abst 0.470 dead 0.90 ent 0.04 gn 7.88 peak 7.0G (5.8s)
+[rl1] step 90/290 rew -0.018 abst 0.499 dead 0.90 ent 0.06 gn 17.59 peak 6.9G (5.8s)
+[rl1] step 91/290 rew 0.226 abst 0.611 dead 0.94 ent 0.03 gn 8.90 peak 7.0G (5.7s)
+[rl1] step 92/290 rew 0.283 abst 0.646 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.8s)
+[rl1] step 93/290 rew 0.101 abst 0.689 dead 0.94 ent 0.04 gn 19.53 peak 7.4G (6.0s)
+[rl1] step 94/290 rew 0.239 abst 0.559 dead 0.98 ent 0.01 gn 2.01 peak 6.9G (5.7s)
+[rl1] step 95/290 rew 0.220 abst 0.605 dead 0.94 ent 0.03 gn 10.94 peak 6.8G (5.8s)
+[rl1] step 96/290 rew 0.227 abst 0.669 dead 0.94 ent 0.02 gn 11.48 peak 6.9G (5.6s)
+[rl1] step 97/290 rew 0.170 abst 0.651 dead 0.98 ent 0.01 gn 11.12 peak 6.9G (5.8s)
+[rl1] step 98/290 rew 0.241 abst 0.660 dead 0.88 ent 0.06 gn 16.14 peak 6.9G (5.7s)
+[rl1] step 99/290 rew 0.327 abst 0.635 dead 0.96 ent 0.02 gn 11.50 peak 7.0G (5.7s)
+[rl1] step 100/290 rew 0.336 abst 0.473 dead 0.81 ent 0.09 gn 8.34 peak 7.1G (5.8s)
+[rl1] step 101/290 rew 0.330 abst 0.665 dead 0.94 ent 0.03 gn 7.92 peak 6.8G (5.7s)
+[rl1] step 102/290 rew 0.302 abst 0.590 dead 0.92 ent 0.04 gn 10.94 peak 6.9G (5.7s)
+[rl1] step 103/290 rew 0.010 abst 0.557 dead 0.88 ent 0.08 gn 8.54 peak 7.0G (5.6s)
+[rl1] step 104/290 rew 0.304 abst 0.582 dead 0.98 ent 0.01 gn 3.21 peak 6.9G (5.7s)
+[rl1] step 105/290 rew 0.046 abst 0.607 dead 0.94 ent 0.04 gn 12.56 peak 7.2G (5.8s)
+[rl1] step 106/290 rew 0.284 abst 0.514 dead 0.94 ent 0.02 gn 4.25 peak 7.0G (5.6s)
+[rl1] step 107/290 rew 0.250 abst 0.533 dead 0.98 ent 0.02 gn 6.02 peak 7.0G (5.8s)
+[rl1] step 108/290 rew 0.063 abst 0.454 dead 0.90 ent 0.06 gn 6.29 peak 7.0G (5.8s)
+[rl1] step 109/290 rew 0.224 abst 0.499 dead 0.81 ent 0.13 gn 14.88 peak 6.9G (5.6s)
+[rl1] step 110/290 rew 0.373 abst 0.465 dead 0.98 ent 0.03 gn 2.63 peak 6.8G (5.8s)
+[rl1] step 111/290 rew 0.102 abst 0.422 dead 0.83 ent 0.07 gn 12.09 peak 6.9G (5.6s)
+[rl1] step 112/290 rew 0.111 abst 0.467 dead 0.85 ent 0.07 gn 11.83 peak 6.8G (5.7s)
+[rl1] step 113/290 rew 0.266 abst 0.427 dead 0.85 ent 0.06 gn 5.80 peak 6.8G (5.5s)
+[rl1] step 114/290 rew 0.104 abst 0.493 dead 0.90 ent 0.04 gn 7.76 peak 7.3G (6.0s)
+[rl1] step 115/290 rew -0.046 abst 0.354 dead 0.94 ent 0.03 gn 14.33 peak 7.2G (6.0s)
+[rl1] step 116/290 rew 0.073 abst 0.594 dead 0.88 ent 0.06 gn 17.68 peak 6.7G (3.2s)
+[rl1] step 117/290 rew 0.172 abst 0.415 dead 0.90 ent 0.07 gn 10.17 peak 7.0G (5.8s)
+[rl1] step 118/290 rew 0.014 abst 0.556 dead 0.83 ent 0.10 gn 11.43 peak 7.2G (5.9s)
+[rl1] step 119/290 rew 0.193 abst 0.527 dead 0.94 ent 0.05 gn 10.22 peak 7.4G (5.9s)
+[rl1] step 120/290 rew 0.205 abst 0.478 dead 0.92 ent 0.03 gn 5.82 peak 7.0G (5.8s)
+[rl1] step 121/290 rew 0.247 abst 0.500 dead 0.96 ent 0.01 gn 2.23 peak 7.0G (5.8s)
+[rl1] step 122/290 rew 0.093 abst 0.436 dead 0.90 ent 0.07 gn 4.36 peak 7.1G (5.6s)
+[rl1] step 123/290 rew 0.338 abst 0.435 dead 0.94 ent 0.02 gn 6.39 peak 7.0G (5.8s)
+[rl1] step 124/290 rew 0.292 abst 0.570 dead 0.92 ent 0.07 gn 7.76 peak 7.2G (5.9s)
+[rl1] step 125/290 rew -0.121 abst 0.646 dead 1.00 ent 0.01 gn 0.00 peak 7.3G (5.8s)
+[rl1] step 126/290 rew 0.360 abst 0.530 dead 0.92 ent 0.05 gn 6.75 peak 6.9G (5.8s)
+[rl1] step 127/290 rew 0.286 abst 0.513 dead 0.94 ent 0.04 gn 5.53 peak 7.0G (5.6s)
+[rl1] step 128/290 rew 0.270 abst 0.592 dead 0.92 ent 0.07 gn 5.67 peak 7.0G (5.8s)
+[rl1] step 129/290 rew -0.055 abst 0.505 dead 0.94 ent 0.04 gn 4.56 peak 6.9G (5.6s)
+[rl1] step 130/290 rew 0.301 abst 0.556 dead 0.96 ent 0.03 gn 7.18 peak 6.9G (5.7s)
+[rl1] step 131/290 rew 0.138 abst 0.467 dead 0.92 ent 0.03 gn 16.02 peak 6.9G (5.7s)
+[rl1] step 132/290 rew 0.080 abst 0.561 dead 0.96 ent 0.01 gn 3.54 peak 6.8G (5.6s)
+[rl1] step 133/290 rew 0.320 abst 0.547 dead 0.88 ent 0.06 gn 15.80 peak 6.9G (5.5s)
+[rl1] step 134/290 rew 0.211 abst 0.520 dead 0.98 ent 0.01 gn 2.05 peak 7.0G (5.8s)
+[rl1] step 135/290 rew 0.365 abst 0.551 dead 0.94 ent 0.04 gn 9.31 peak 7.1G (5.9s)
+[rl1] step 136/290 rew -0.029 abst 0.625 dead 1.00 ent 0.02 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 137/290 rew 0.104 abst 0.562 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.7s)
+[rl1] step 138/290 rew 0.393 abst 0.583 dead 0.94 ent 0.04 gn 10.32 peak 6.9G (5.7s)
+[rl1] step 139/290 rew 0.310 abst 0.512 dead 0.90 ent 0.05 gn 8.02 peak 7.0G (5.5s)
+[rl1] step 140/290 rew 0.253 abst 0.457 dead 0.85 ent 0.09 gn 15.54 peak 6.9G (5.7s)
+[rl1] step 141/290 rew 0.447 abst 0.488 dead 0.94 ent 0.03 gn 13.12 peak 6.8G (5.6s)
+[rl1] step 142/290 rew 0.261 abst 0.418 dead 0.92 ent 0.05 gn 16.44 peak 6.8G (5.5s)
+[rl1] step 143/290 rew 0.256 abst 0.419 dead 0.96 ent 0.02 gn 5.84 peak 6.9G (5.7s)
+[rl1] step 144/290 rew 0.264 abst 0.527 dead 0.92 ent 0.04 gn 7.93 peak 6.9G (5.7s)
+[rl1] step 145/290 rew 0.305 abst 0.493 dead 0.92 ent 0.05 gn 5.56 peak 6.6G (3.2s)
+[rl1] step 146/290 rew 0.353 abst 0.529 dead 0.90 ent 0.06 gn 9.69 peak 7.2G (5.7s)
+[rl1] step 147/290 rew 0.245 abst 0.445 dead 0.94 ent 0.04 gn 3.96 peak 7.0G (5.7s)
+[rl1] step 148/290 rew 0.328 abst 0.517 dead 0.94 ent 0.01 gn 5.42 peak 7.4G (5.9s)
+[rl1] step 149/290 rew 0.168 abst 0.565 dead 0.98 ent 0.01 gn 1.18 peak 7.0G (5.5s)
+[rl1] step 150/290 rew 0.123 abst 0.691 dead 0.92 ent 0.02 gn 12.99 peak 7.2G (5.8s)
+[rl1] step 151/290 rew 0.218 abst 0.495 dead 0.94 ent 0.03 gn 5.09 peak 7.1G (5.8s)
+[rl1] step 152/290 rew 0.136 abst 0.540 dead 0.98 ent 0.01 gn 1.58 peak 6.8G (5.7s)
+[rl1] step 153/290 rew 0.324 abst 0.332 dead 0.96 ent 0.01 gn 4.65 peak 7.3G (5.7s)
+[rl1] step 154/290 rew -0.050 abst 0.697 dead 0.94 ent 0.02 gn 5.47 peak 6.9G (5.7s)
+[rl1] step 155/290 rew 0.417 abst 0.438 dead 0.98 ent 0.00 gn 0.00 peak 6.8G (5.7s)
+[rl1] step 156/290 rew 0.275 abst 0.458 dead 1.00 ent 0.01 gn 0.00 peak 7.0G (5.6s)
+[rl1] step 157/290 rew 0.445 abst 0.457 dead 0.90 ent 0.03 gn 8.10 peak 7.0G (5.8s)
+[rl1] step 158/290 rew 0.231 abst 0.484 dead 0.88 ent 0.04 gn 11.67 peak 6.9G (5.7s)
+[rl1] step 159/290 rew 0.286 abst 0.609 dead 0.96 ent 0.03 gn 3.89 peak 6.9G (5.5s)
+[rl1] step 160/290 rew 0.223 abst 0.521 dead 0.92 ent 0.06 gn 13.85 peak 6.9G (5.7s)
+[rl1] step 161/290 rew 0.198 abst 0.460 dead 0.98 ent 0.02 gn 3.26 peak 7.0G (5.6s)
+[rl1] step 162/290 rew 0.312 abst 0.486 dead 0.98 ent 0.01 gn 15.66 peak 7.0G (5.7s)
+[rl1] step 163/290 rew 0.317 abst 0.574 dead 0.94 ent 0.03 gn 10.33 peak 7.3G (5.9s)
+[rl1] step 164/290 rew 0.033 abst 0.667 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.5s)
+[rl1] step 165/290 rew 0.221 abst 0.479 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.7s)
+[rl1] step 166/290 rew 0.500 abst 0.462 dead 0.98 ent 0.01 gn 5.26 peak 6.9G (5.5s)
+[rl1] step 167/290 rew 0.346 abst 0.546 dead 0.98 ent 0.01 gn 4.14 peak 6.8G (5.7s)
+[rl1] step 168/290 rew 0.165 abst 0.651 dead 0.94 ent 0.04 gn 3.38 peak 7.1G (5.8s)
+[rl1] step 169/290 rew 0.322 abst 0.522 dead 0.94 ent 0.03 gn 4.19 peak 6.9G (5.7s)
+[rl1] step 170/290 rew 0.136 abst 0.643 dead 0.96 ent 0.02 gn 3.98 peak 6.9G (5.6s)
+[rl1] step 171/290 rew 0.111 abst 0.540 dead 0.94 ent 0.03 gn 10.49 peak 6.8G (5.7s)
+[rl1] step 172/290 rew 0.280 abst 0.387 dead 0.98 ent 0.02 gn 7.97 peak 6.9G (5.7s)
+[rl1] step 173/290 rew 0.104 abst 0.561 dead 0.94 ent 0.02 gn 7.14 peak 7.0G (5.7s)
+[rl1] step 174/290 rew 0.492 abst 0.308 dead 1.00 ent 0.01 gn 0.00 peak 6.7G (3.2s)
+[rl1] step 175/290 rew 0.321 abst 0.604 dead 1.00 ent 0.01 gn 0.00 peak 6.9G (5.5s)
+[rl1] step 176/290 rew 0.293 abst 0.540 dead 0.98 ent 0.01 gn 1.94 peak 7.4G (6.0s)
+[rl1] step 177/290 rew 0.208 abst 0.521 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.7s)
+[rl1] step 178/290 rew 0.216 abst 0.392 dead 0.98 ent 0.01 gn 14.65 peak 6.9G (5.5s)
+[rl1] step 179/290 rew 0.336 abst 0.520 dead 0.98 ent 0.01 gn 3.25 peak 6.8G (5.7s)
+[rl1] step 180/290 rew 0.117 abst 0.688 dead 1.00 ent 0.01 gn 0.00 peak 6.8G (5.5s)
+[rl1] step 181/290 rew 0.410 abst 0.520 dead 0.96 ent 0.02 gn 9.26 peak 7.0G (5.7s)
+[rl1] step 182/290 rew 0.188 abst 0.546 dead 0.98 ent 0.01 gn 1.47 peak 6.9G (5.7s)
+[rl1] step 183/290 rew 0.349 abst 0.471 dead 0.98 ent 0.01 gn 15.86 peak 6.8G (5.5s)
+[rl1] step 184/290 rew 0.211 abst 0.647 dead 0.98 ent 0.01 gn 3.66 peak 7.3G (5.9s)
+[rl1] step 185/290 rew -0.012 abst 0.521 dead 1.00 ent 0.00 gn 0.00 peak 7.0G (5.7s)
+[rl1] step 186/290 rew 0.004 abst 0.542 dead 1.00 ent 0.01 gn 0.00 peak 7.0G (5.7s)
+[rl1] step 187/290 rew 0.367 abst 0.366 dead 0.98 ent 0.02 gn 27.86 peak 6.9G (5.5s)
+[rl1] step 188/290 rew 0.294 abst 0.482 dead 0.98 ent 0.03 gn 3.71 peak 6.9G (5.7s)
+[rl1] step 189/290 rew 0.408 abst 0.474 dead 0.94 ent 0.01 gn 5.29 peak 7.1G (5.8s)
+[rl1] step 190/290 rew 0.280 abst 0.491 dead 0.94 ent 0.02 gn 11.32 peak 6.9G (5.5s)
+[rl1] step 191/290 rew 0.283 abst 0.474 dead 0.94 ent 0.04 gn 8.64 peak 7.1G (5.7s)
+[rl1] step 192/290 rew 0.536 abst 0.387 dead 0.94 ent 0.02 gn 5.80 peak 6.8G (5.6s)
+[rl1] step 193/290 rew 0.404 abst 0.457 dead 0.96 ent 0.05 gn 7.12 peak 6.8G (5.5s)
+[rl1] step 194/290 rew 0.011 abst 0.460 dead 0.96 ent 0.02 gn 3.73 peak 7.2G (5.7s)
+[rl1] step 195/290 rew 0.266 abst 0.368 dead 0.83 ent 0.08 gn 10.20 peak 7.0G (5.6s)
+[rl1] step 196/290 rew 0.049 abst 0.484 dead 0.94 ent 0.04 gn 6.77 peak 7.3G (5.9s)
+[rl1] step 197/290 rew 0.209 abst 0.491 dead 0.92 ent 0.05 gn 9.82 peak 6.9G (5.5s)
+[rl1] step 198/290 rew 0.155 abst 0.393 dead 0.90 ent 0.07 gn 8.83 peak 7.0G (5.7s)
+[rl1] step 199/290 rew 0.371 abst 0.375 dead 0.88 ent 0.06 gn 17.51 peak 7.0G (5.7s)
+[rl1] step 200/290 rew -0.071 abst 0.448 dead 0.90 ent 0.05 gn 9.88 peak 7.0G (5.5s)
+[rl1] step 201/290 rew 0.013 abst 0.536 dead 0.92 ent 0.02 gn 12.67 peak 7.2G (5.8s)
+[rl1] step 202/290 rew 0.116 abst 0.417 dead 0.88 ent 0.07 gn 23.88 peak 7.0G (5.7s)
+[rl1] step 203/290 rew 0.204 abst 0.462 dead 0.85 ent 0.05 gn 17.84 peak 6.7G (3.2s)
+[rl1] step 204/290 rew 0.216 abst 0.499 dead 0.94 ent 0.03 gn 5.19 peak 6.9G (5.7s)
+[rl1] step 205/290 rew 0.033 abst 0.453 dead 0.98 ent 0.02 gn 6.58 peak 7.2G (5.8s)
+[rl1] step 206/290 rew 0.366 abst 0.378 dead 0.83 ent 0.08 gn 13.39 peak 6.9G (5.4s)
+[rl1] step 207/290 rew 0.326 abst 0.471 dead 0.96 ent 0.02 gn 11.97 peak 6.7G (5.6s)
+[rl1] step 208/290 rew 0.215 abst 0.549 dead 0.92 ent 0.04 gn 10.99 peak 6.9G (5.6s)
+[rl1] step 209/290 rew 0.253 abst 0.491 dead 0.96 ent 0.02 gn 12.47 peak 7.0G (5.5s)
+[rl1] step 210/290 rew 0.434 abst 0.335 dead 0.96 ent 0.02 gn 7.02 peak 7.0G (5.6s)
+[rl1] step 211/290 rew 0.076 abst 0.443 dead 0.94 ent 0.06 gn 11.11 peak 6.8G (5.6s)
+[rl1] step 212/290 rew 0.258 abst 0.417 dead 1.00 ent 0.00 gn 0.00 peak 7.1G (5.5s)
+[rl1] step 213/290 rew 0.326 abst 0.414 dead 0.92 ent 0.04 gn 15.71 peak 6.8G (5.6s)
+[rl1] step 214/290 rew 0.292 abst 0.458 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.5s)
+[rl1] step 215/290 rew 0.244 abst 0.435 dead 0.96 ent 0.03 gn 12.83 peak 7.0G (5.7s)
+[rl1] step 216/290 rew 0.272 abst 0.538 dead 0.96 ent 0.02 gn 4.48 peak 7.3G (5.8s)
+[rl1] step 217/290 rew 0.238 abst 0.492 dead 0.96 ent 0.02 gn 9.94 peak 7.0G (5.5s)
+[rl1] step 218/290 rew 0.446 abst 0.333 dead 1.00 ent 0.00 gn 0.00 peak 6.8G (5.6s)
+[rl1] step 219/290 rew 0.322 abst 0.464 dead 0.94 ent 0.05 gn 6.22 peak 6.8G (5.6s)
+[rl1] step 220/290 rew 0.243 abst 0.486 dead 0.96 ent 0.02 gn 13.28 peak 7.3G (5.6s)
+[rl1] step 221/290 rew 0.275 abst 0.562 dead 0.94 ent 0.04 gn 8.22 peak 7.0G (5.5s)
+[rl1] step 222/290 rew 0.383 abst 0.440 dead 0.96 ent 0.01 gn 5.16 peak 6.9G (5.6s)
+[rl1] step 223/290 rew 0.199 abst 0.497 dead 0.94 ent 0.02 gn 5.76 peak 6.9G (5.6s)
+[rl1] step 224/290 rew 0.199 abst 0.441 dead 0.94 ent 0.03 gn 6.74 peak 7.0G (5.5s)
+[rl1] step 225/290 rew 0.074 abst 0.551 dead 0.94 ent 0.03 gn 7.93 peak 7.2G (5.8s)
+[rl1] step 226/290 rew 0.302 abst 0.482 dead 0.98 ent 0.01 gn 9.01 peak 6.8G (5.4s)
+[rl1] step 227/290 rew 0.330 abst 0.629 dead 0.94 ent 0.03 gn 9.90 peak 6.9G (5.7s)
+[rl1] step 228/290 rew 0.246 abst 0.514 dead 0.96 ent 0.03 gn 7.74 peak 7.0G (5.7s)
+[rl1] step 229/290 rew 0.199 abst 0.626 dead 0.98 ent 0.00 gn 3.48 peak 7.0G (5.5s)
+[rl1] step 230/290 rew 0.118 abst 0.613 dead 0.92 ent 0.03 gn 14.21 peak 6.8G (5.6s)
+[rl1] step 231/290 rew 0.317 abst 0.525 dead 0.96 ent 0.02 gn 11.79 peak 6.9G (5.4s)
+[rl1] step 232/290 rew 0.409 abst 0.550 dead 0.88 ent 0.07 gn 9.86 peak 6.8G (3.3s)
+[rl1] step 233/290 rew 0.321 abst 0.499 dead 0.98 ent 0.00 gn 7.61 peak 7.0G (5.5s)
+[rl1] step 234/290 rew 0.346 abst 0.392 dead 0.90 ent 0.06 gn 15.62 peak 6.9G (5.6s)
+[rl1] step 235/290 rew 0.384 abst 0.512 dead 0.90 ent 0.03 gn 15.12 peak 6.8G (5.6s)
+[rl1] step 236/290 rew 0.277 abst 0.348 dead 0.98 ent 0.02 gn 4.20 peak 6.8G (5.6s)
+[rl1] step 237/290 rew 0.295 abst 0.467 dead 0.98 ent 0.02 gn 6.53 peak 6.9G (5.4s)
+[rl1] step 238/290 rew 0.348 abst 0.598 dead 0.92 ent 0.05 gn 16.94 peak 6.9G (5.6s)
+[rl1] step 239/290 rew 0.267 abst 0.479 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 240/290 rew 0.379 abst 0.496 dead 0.96 ent 0.03 gn 27.69 peak 7.0G (5.5s)
+[rl1] step 241/290 rew 0.135 abst 0.646 dead 0.98 ent 0.01 gn 2.53 peak 6.9G (5.6s)
+[rl1] step 242/290 rew 0.411 abst 0.582 dead 0.98 ent 0.00 gn 1.66 peak 7.3G (5.8s)
+[rl1] step 243/290 rew 0.253 abst 0.556 dead 0.98 ent 0.01 gn 9.42 peak 7.2G (5.6s)
+[rl1] step 244/290 rew 0.196 abst 0.625 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 245/290 rew 0.107 abst 0.603 dead 0.98 ent 0.01 gn 1.27 peak 7.2G (5.6s)
+[rl1] step 246/290 rew 0.178 abst 0.522 dead 0.98 ent 0.01 gn 3.09 peak 6.9G (5.6s)
+[rl1] step 247/290 rew 0.401 abst 0.483 dead 0.94 ent 0.03 gn 10.15 peak 6.9G (5.4s)
+[rl1] step 248/290 rew 0.292 abst 0.458 dead 1.00 ent 0.02 gn 0.00 peak 7.0G (5.6s)
+[rl1] step 249/290 rew 0.371 abst 0.565 dead 0.96 ent 0.01 gn 10.64 peak 6.9G (5.6s)
+[rl1] step 250/290 rew 0.157 abst 0.512 dead 0.98 ent 0.02 gn 3.43 peak 7.4G (5.7s)
+[rl1] step 251/290 rew 0.160 abst 0.564 dead 0.96 ent 0.03 gn 3.21 peak 7.0G (5.7s)
+[rl1] step 252/290 rew 0.379 abst 0.441 dead 0.98 ent 0.01 gn 1.73 peak 6.9G (5.6s)
+[rl1] step 253/290 rew 0.352 abst 0.378 dead 0.92 ent 0.05 gn 22.67 peak 6.9G (5.6s)
+[rl1] step 254/290 rew 0.421 abst 0.417 dead 1.00 ent 0.00 gn 0.00 peak 7.0G (5.5s)
+[rl1] step 255/290 rew 0.110 abst 0.353 dead 0.98 ent 0.01 gn 4.36 peak 7.1G (5.7s)
+[rl1] step 256/290 rew 0.416 abst 0.437 dead 0.98 ent 0.00 gn 2.29 peak 6.9G (5.6s)
+[rl1] step 257/290 rew 0.360 abst 0.461 dead 0.98 ent 0.00 gn 1.67 peak 6.9G (5.5s)
+[rl1] step 258/290 rew 0.182 abst 0.445 dead 0.92 ent 0.02 gn 9.16 peak 7.0G (5.6s)
+[rl1] step 259/290 rew 0.123 abst 0.562 dead 0.96 ent 0.01 gn 5.86 peak 6.9G (5.6s)
+[rl1] step 260/290 rew 0.395 abst 0.335 dead 0.94 ent 0.04 gn 15.18 peak 7.3G (5.6s)
+[rl1] step 261/290 rew 0.246 abst 0.654 dead 1.00 ent 0.01 gn 0.00 peak 6.6G (3.3s)
+[rl1] step 262/290 rew 0.057 abst 0.626 dead 0.98 ent 0.00 gn 1.21 peak 6.9G (5.4s)
+[rl1] step 263/290 rew 0.560 abst 0.353 dead 0.96 ent 0.02 gn 5.18 peak 6.8G (5.6s)
+[rl1] step 264/290 rew 0.047 abst 0.542 dead 0.96 ent 0.01 gn 4.77 peak 6.8G (5.4s)
+[rl1] step 265/290 rew 0.337 abst 0.521 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 266/290 rew 0.373 abst 0.452 dead 0.92 ent 0.04 gn 8.97 peak 6.9G (5.6s)
+[rl1] step 267/290 rew 0.301 abst 0.457 dead 0.96 ent 0.00 gn 2.24 peak 7.3G (5.7s)
+[rl1] step 268/290 rew 0.129 abst 0.453 dead 0.98 ent 0.01 gn 10.18 peak 6.9G (5.6s)
+[rl1] step 269/290 rew 0.337 abst 0.438 dead 0.96 ent 0.03 gn 5.26 peak 7.0G (5.7s)
+[rl1] step 270/290 rew 0.247 abst 0.359 dead 0.92 ent 0.03 gn 13.05 peak 6.8G (5.6s)
+[rl1] step 271/290 rew 0.420 abst 0.402 dead 0.98 ent 0.02 gn 5.17 peak 7.1G (5.6s)
+[rl1] step 272/290 rew 0.154 abst 0.500 dead 1.00 ent 0.00 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 273/290 rew 0.268 abst 0.641 dead 0.96 ent 0.01 gn 9.74 peak 7.0G (5.7s)
+[rl1] step 274/290 rew 0.348 abst 0.405 dead 0.96 ent 0.02 gn 14.66 peak 6.9G (5.4s)
+[rl1] step 275/290 rew 0.258 abst 0.667 dead 1.00 ent 0.01 gn 0.00 peak 7.2G (5.8s)
+[rl1] step 276/290 rew 0.303 abst 0.478 dead 0.98 ent 0.01 gn 3.92 peak 7.0G (5.7s)
+[rl1] step 277/290 rew 0.333 abst 0.562 dead 1.00 ent 0.00 gn 0.00 peak 7.0G (5.5s)
+[rl1] step 278/290 rew 0.219 abst 0.560 dead 0.96 ent 0.01 gn 7.43 peak 6.9G (5.6s)
+[rl1] step 279/290 rew 0.502 abst 0.456 dead 0.96 ent 0.01 gn 3.67 peak 6.8G (5.4s)
+[rl1] step 280/290 rew 0.011 abst 0.497 dead 0.98 ent 0.01 gn 8.28 peak 6.9G (5.6s)
+[rl1] step 281/290 rew 0.268 abst 0.431 dead 0.96 ent 0.01 gn 3.09 peak 7.0G (5.6s)
+[rl1] step 282/290 rew 0.357 abst 0.314 dead 0.96 ent 0.02 gn 13.51 peak 6.9G (5.4s)
+[rl1] step 283/290 rew 0.265 abst 0.605 dead 0.96 ent 0.01 gn 7.03 peak 7.0G (5.7s)
+[rl1] step 284/290 rew 0.415 abst 0.508 dead 0.96 ent 0.02 gn 9.53 peak 7.2G (5.8s)
+[rl1] step 285/290 rew 0.465 abst 0.355 dead 0.98 ent 0.00 gn 4.32 peak 7.1G (5.5s)
+[rl1] step 286/290 rew 0.225 abst 0.667 dead 1.00 ent 0.01 gn 0.00 peak 6.9G (5.6s)
+[rl1] step 287/290 rew 0.141 abst 0.596 dead 0.96 ent 0.02 gn 7.06 peak 7.0G (5.7s)
+[rl1] step 288/290 rew 0.399 abst 0.415 dead 0.96 ent 0.01 gn 6.52 peak 6.9G (5.4s)
+[rl1] step 289/290 rew 0.397 abst 0.517 dead 0.98 ent 0.02 gn 1.91 peak 7.4G (5.8s)
+[rl1] step 290/290 rew 0.508 abst 0.192 dead 1.00 ent 0.00 gn 0.00 peak 6.6G (3.3s)
+[rl1] done: 290 steps -> data/exp_rl1/com0_g16
+=== readout (test + calib) ===
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:  17%|█▋        | 75/434 [00:00<00:00, 717.49it/s]Loading weights:  34%|███▍      | 147/434 [00:00<00:00, 703.90it/s]Loading weights:  50%|█████     | 218/434 [00:00<00:00, 687.60it/s]Loading weights:  66%|██████▌   | 287/434 [00:00<00:00, 633.56it/s]Loading weights:  81%|████████  | 351/434 [00:00<00:00, 635.04it/s]Loading weights:  96%|█████████▌| 415/434 [00:00<00:00, 602.29it/s]Loading weights: 100%|██████████| 434/434 [00:00<00:00, 653.66it/s]
+[readout] loaded adapter from /scratch/nsp8383/criticality-aware-abstention/data/exp_rl1/com0_g16/adapter_final
+[readout] 16/587 | 21.7 q/s
+[readout] 336/587 | 65.8 q/s
+[readout] wrote 587 rows -> /scratch/nsp8383/criticality-aware-abstention/data/exp_rl1/com0_g16/readout_test.jsonl
+[readout] 16/1370 | 107.5 q/s
+[readout] 336/1370 | 91.0 q/s
+[readout] 656/1370 | 74.7 q/s
+[readout] 976/1370 | 61.6 q/s
+[readout] 1296/1370 | 50.4 q/s
+[readout] wrote 1370 rows -> /scratch/nsp8383/criticality-aware-abstention/data/exp_rl1/com0_g16/readout_calib.jsonl
+=== rl1 job done ===

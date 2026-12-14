@@ -251,7 +251,8 @@ def main(run_id: str):
     base = load_jsonl(CONFIDENCE_V2)
     run_manifest = json.load(open(run_dir / "run_manifest.json"))
     reward_spec = run_manifest.get("reward_spec", "r11c")
-    reward_fn = get_reward(reward_spec, run_manifest.get("lambda_com"))
+    reward_fn = get_reward(reward_spec, run_manifest.get("lambda_com"),
+                           run_manifest.get("abstain_reward"))
 
     rl_rows = policy_rows(manifest, rl)
     p3_rows = policy_rows(manifest, base)
@@ -322,7 +323,9 @@ def main(run_id: str):
         "run_id": run_id,
         "reward_spec": reward_spec,
         "lambda_com": run_manifest.get("lambda_com"),
-        "reward_description": describe(reward_spec, run_manifest.get("lambda_com")),
+        "abstain_reward": run_manifest.get("abstain_reward"),
+        "reward_description": describe(reward_spec, run_manifest.get("lambda_com"),
+                                       run_manifest.get("abstain_reward")),
         "git_sha": git_sha(),
         "config_hash": config_hash(),
         "seed": SEED,
@@ -350,7 +353,7 @@ def main(run_id: str):
     out_path = RL1_RESULTS_DIR / f"evaluation_{run_id}.json"
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"[eval] reward spec: {reward_spec} — {describe(reward_spec, run_manifest.get('lambda_com'))}")
+    print(f"[eval] reward spec: {reward_spec} — {describe(reward_spec, run_manifest.get('lambda_com'), run_manifest.get('abstain_reward'))}")
     print(f"[eval] trained  abst {rl_m['abstention_rate']:.3f} "
           f"sel_acc {rl_m['selective_accuracy']:.3f} "
           f"combined {rl_m['combined_harm']:.4f} "

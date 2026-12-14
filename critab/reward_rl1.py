@@ -85,18 +85,27 @@ REWARD_DESCRIPTIONS = {
 }
 
 
-def describe(name: str, lambda_com: float | None = None) -> str:
-    if name == "com_only" and lambda_com is not None and lambda_com != LAMBDA_COM:
-        return (f"commission-only, weight {lambda_com:g}: r(correct)=+1, "
-                f"r(wrong)=-{lambda_com:g}*(com/5), r(abstain)={COM_ONLY_FLAT_ABSTAIN} "
+def describe(name: str, lambda_com: float | None = None,
+             abstain_reward: float | None = None) -> str:
+    if name == "com_only" and (lambda_com is not None
+                               and lambda_com != LAMBDA_COM
+                               or abstain_reward is not None):
+        abst = abstain_reward if abstain_reward is not None else COM_ONLY_FLAT_ABSTAIN
+        w = lambda_com if lambda_com is not None else LAMBDA_COM
+        return (f"commission-only, weight {w:g}: r(correct)=+1, "
+                f"r(wrong)=-{w:g}*(com/5), r(abstain)={abst:+g} "
                 f"flat (om ignored)")
     return REWARD_DESCRIPTIONS[name]
 
 
-def get_reward(name: str, lambda_com: float | None = None):
-    """Fixed specs by name; com_only optionally parametrized by lambda_com."""
-    if name == "com_only" and lambda_com is not None:
-        return com_weighted(lambda_com)
+def get_reward(name: str, lambda_com: float | None = None,
+               abstain_reward: float | None = None):
+    """Fixed specs by name; com_only parametrized by lambda_com and the flat
+    abstain payoff (default -0.25)."""
+    if name == "com_only" and (lambda_com is not None or abstain_reward is not None):
+        return com_weighted(lambda_com if lambda_com is not None else LAMBDA_COM,
+                            abstain_reward if abstain_reward is not None
+                            else COM_ONLY_FLAT_ABSTAIN)
     if name not in REWARD_SPECS:
         raise KeyError(f"unknown reward spec {name!r}; have {sorted(REWARD_SPECS)}")
     return REWARD_SPECS[name]
