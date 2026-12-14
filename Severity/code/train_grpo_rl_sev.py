@@ -36,6 +36,7 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer,
                           get_linear_schedule_with_warmup)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))  # repo root → critab importable
 from config_rl_sev import (
     ADV_EPS, BASE_MODEL_ID, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
     ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, ITEMS_V2_PATH,
