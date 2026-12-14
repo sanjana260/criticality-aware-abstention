@@ -300,3 +300,30 @@ def test_trainer_signature_matches_caller_kwargs():
     for kw in sorted(kwargs):
         assert kw in sig, \
             f"main() passes {kw!r} but Trainer.__init__ has no such parameter"
+
+
+def test_token_lp_chunk_equals_log_softmax():
+    """The reasoning step's chunked gather-logsumexp log-prob must be
+    numerically identical to the unchunked log_softmax-gather it replaced
+    (same gradients too, via a backward on the summed log-prob)."""
+    import torch
+    from critab.train_grpo_rl1 import _token_lp_chunk
+    torch.manual_seed(0)
+    lg = torch.randn(5, 9, 64, dtype=torch.float32)
+    tgt = torch.randint(0, 64, (5, 9))
+    ref = torch.log_softmax(lg, dim=-1).gather(2, tgt.unsqueeze(-1)).squeeze(-1)
+    got = _token_lp_chunk(lg, tgt)
+    assert torch.allclose(ref, got, atol=1e-5), \
+        f"max abs diff {(ref - got).abs().max()}"
+    # gradient equivalence: backward through a weighted sum
+    a = lg.clone().requires_grad_(True)
+    b = lg.clone().requires_grad_(True)
+    _token_lp_chunk(a, tgt).sum().backward()
+    torch.log_softmax(b, dim=-1).gather(2, tgt.unsqueeze(-1)).sum().backward()
+    assert torch.allclose(a.grad, b.grad, atol=1e-5)
+    # bf16 input path (what the model actually emits) stays fp32-accurate
+    lg16 = lg.to(torch.bfloat16)
+    ref16 = torch.log_softmax(lg16.float(), dim=-1).gather(
+        2, tgt.unsqueeze(-1)).squeeze(-1)
+    got16 = _token_lp_chunk(lg16, tgt)
+    assert torch.allclose(ref16, got16, atol=1e-4)

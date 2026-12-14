@@ -51,6 +51,23 @@ PREP_MANIFEST = RL1_DATA_DIR / "prep_manifest.json"
 from .confidence import build_prompt, letter_token_ids
 from .data_prep_rl1 import git_sha
 from .reward_rl1 import REWARD_SPECS, action_reward, get_reward, group_advantages
+
+# Rows per chunk for the reasoning step's token-logprob computation. The
+# teacher-forced logits are [B*G, T, ~152k-vocab]; materializing them in fp32
+# (cast + log_softmax output) costs ~8 GB EACH on a 40 GB GPU and OOMs. The
+# chunked gather-logsumexp helper below peaks at one chunk's fp32 slice
+# (~1 GB) instead, recomputed on backward via activation checkpointing.
+REASONING_LP_CHUNK = 8
+
+
+def _token_lp_chunk(logits_slice: torch.Tensor,
+                    targets_slice: torch.Tensor) -> torch.Tensor:
+    """Exact token log-probs: logit(target) - logsumexp(vocab), fp32.
+    Mathematically identical to log_softmax(...).gather(...) — verified by
+    unit test — but never materializes a full-vocab log_softmax tensor."""
+    lg = logits_slice.float()
+    return (lg.gather(2, targets_slice.unsqueeze(-1))
+            - torch.logsumexp(lg, dim=-1, keepdim=True)).squeeze(-1)
 TIER_OF = lambda m: "low" if m <= 2 else ("mid" if m == 3 else "high")  # noqa: E731
 
 
@@ -391,10 +408,17 @@ class Trainer:
             full_attn = torch.cat([rep_attn,
                                    torch.ones_like(completions)], dim=1)
             out = self._forward_teacher(full, full_attn)
-            logits = out.logits[:, :-1, :].float()
             targets = full[:, 1:]
-            token_lp = torch.log_softmax(logits, dim=-1).gather(
-                2, targets.unsqueeze(-1)).squeeze(-1)
+            # chunked fp32 log-probs (see REASONING_LP_CHUNK): one small fp32
+            # slice alive at a time; checkpointed so backward recomputes it
+            # instead of storing every chunk's fp32 graph.
+            lp_rows = []
+            for r0 in range(0, full.shape[0], REASONING_LP_CHUNK):
+                sl = slice(r0, r0 + REASONING_LP_CHUNK)
+                lp_rows.append(torch.utils.checkpoint.checkpoint(
+                    _token_lp_chunk, out.logits[sl, :-1, :], targets[sl],
+                    use_reentrant=False))
+            token_lp = torch.cat(lp_rows, dim=0)
             plen = prompt_len.repeat_interleave(N_SAMPLES_G, dim=0)  # [B*G]
             n_new = completions.shape[1]
             pos = torch.arange(full.shape[1], device=full.device).unsqueeze(0)
@@ -431,7 +455,7 @@ class Trainer:
                 })
             mb_loss = torch.stack(loss_terms).mean()
             (mb_loss * (w[mb] / w_tot)).backward()
-            del out, full, logits, token_lp, seq_lp
+            del out, full, token_lp, seq_lp
             with torch.no_grad():
                 n_m = len(per)
                 adv_all = [a for p_ in per for a in p_["advs"]]
