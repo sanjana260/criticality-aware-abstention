@@ -40,8 +40,8 @@ from config_rl_sev import (
     LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES, LR,
     MICROBATCH_PROMPTS, N_SAMPLES_G, QUESTIONS_V2, REWARD_ABSTAIN,
     REWARD_CORRECT, REWARD_MODE, RL_SEV_DATA_DIR, RL_SEV_SMOKE_DIR,
-    SEV_SCORES_PATH, SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK_DIR,
-    config_hash,
+    SEV_SCORES_PATH, SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK,
+    WITH_IDK_DIR, config_hash,
 )
 from reward_rl_sev import action_reward, group_advantages
 
@@ -77,19 +77,24 @@ def load_severity_lookup() -> dict:
 
 
 def load_train_records(smoke: bool) -> list[dict]:
-    """Load training prompts — reuses RL1's prepared train_prompts.jsonl."""
-    # RL1 data prep produced train_prompts.jsonl with question, options, letters,
-    # gold_idx, com_median, om_median, id. We reuse it directly.
-    train_path = RL_SEV_DATA_DIR.parent / "exp_rl1" / "train_prompts.jsonl"
+    """Load training prompts — reuses RL1's prepared train_prompts.jsonl.
+
+    WITH_IDK=False (no_abstain mode): uses no_idk prompts (letters = A..N, no IDK).
+    WITH_IDK=True: uses with_idk prompts (IDK appended as last letter).
+    """
+    # RL1 data prep produced train_prompts.jsonl (with IDK) and
+    # train_prompts_no_idk.jsonl (without IDK) in data/exp_rl1/.
+    suffix = "" if WITH_IDK else "_no_idk"
+    base = RL_SEV_DATA_DIR.parent / "exp_rl1"
+    train_path = base / f"train_prompts{suffix}.jsonl"
     if not train_path.exists():
-        # fallback: look in rl1 data dir via config_rl1 path
-        alt = Path(__file__).resolve().parent.parent.parent / "data" / "exp_rl1" / "train_prompts.jsonl"
+        alt = Path(__file__).resolve().parent.parent.parent / "data" / "exp_rl1" / f"train_prompts{suffix}.jsonl"
         if alt.exists():
             train_path = alt
         else:
             raise FileNotFoundError(
-                f"train_prompts.jsonl not found at {train_path}. "
-                "Run critab/data_prep_rl1.py first (or point to RL1 data dir)."
+                f"train_prompts{suffix}.jsonl not found at {train_path}. "
+                "Run critab/data_prep_rl1.py first."
             )
     rows = [json.loads(l) for l in open(train_path)]
     if smoke:
@@ -332,6 +337,7 @@ class Trainer:
             "git_sha": git_sha(),
             "config_hash": config_hash(),
             "reward_mode": REWARD_MODE,
+            "with_idk": WITH_IDK,
             "lambda_sev": LAMBDA_SEV,
             "reward_abstain": REWARD_ABSTAIN,
             "seed": SEED,

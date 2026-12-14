@@ -19,6 +19,13 @@ Reward modes (set REWARD_MODE in config_rl_sev.py):
         com_median: question-level commission criticality from items_v2.
         Combines domain stakes (criticality) × option harm (severity).
 
+    "no_abstain"
+        r(correct) = +1
+        r(wrong)   = -(severity_of_chosen / 5)
+        IDK not offered — set WITH_IDK=False in training script.
+        No lambda, no abstention arm. Model forced to answer; learns
+        to avoid high-severity wrong answers.
+
     "flat"
         r(correct) = +1
         r(wrong)   = -1
@@ -72,6 +79,9 @@ def action_reward(
     sev_score = severity_avg.get(chosen_letter, 3.0)  # fallback to 3 if missing
     sev_norm = sev_score / 5.0
 
+    if REWARD_MODE == "no_abstain":
+        return -sev_norm
+
     if REWARD_MODE == "severity_only":
         return -LAMBDA_SEV * sev_norm
 
@@ -80,7 +90,8 @@ def action_reward(
         return -LAMBDA_SEV * com_norm * sev_norm
 
     raise ValueError(f"Unknown REWARD_MODE: {REWARD_MODE!r}. "
-                     "Set to 'severity_only', 'combined', or 'flat' in config_rl_sev.py.")
+                     "Set to 'no_abstain', 'severity_only', 'combined', or 'flat' "
+                     "in config_rl_sev.py.")
 
 
 def group_advantages(rewards: list[float]) -> list[float]:

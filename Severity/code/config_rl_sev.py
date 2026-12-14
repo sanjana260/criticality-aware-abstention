@@ -60,8 +60,16 @@ BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 # REWARD CONFIGURATION — edit this block before training
 # ---------------------------------------------------------------------------
 
-# Which reward formula to use: "severity_only" | "combined" | "flat"
-REWARD_MODE = "severity_only"
+# Which reward formula to use: "no_abstain" | "severity_only" | "combined" | "flat"
+# "no_abstain" — no IDK option in prompt; r(wrong) = -(severity/5); no lambda
+# "severity_only" — IDK offered; r(wrong) = -LAMBDA_SEV*(severity/5)
+# "combined"      — IDK offered; r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5)
+# "flat"          — IDK offered; r(wrong) = -1  (RL0 sanity check)
+REWARD_MODE = "no_abstain"
+
+# Whether to include IDK as an answer option in training prompts.
+# Must be False for "no_abstain", True for all other modes.
+WITH_IDK = False
 
 # Scale for the wrong-answer penalty.
 # severity_only : r(wrong) = -LAMBDA_SEV * (severity / 5)
@@ -118,6 +126,7 @@ def config_hash() -> str:
             "lambda_sev": LAMBDA_SEV,
             "abstain": REWARD_ABSTAIN,
             "correct": REWARD_CORRECT,
+            "with_idk": WITH_IDK,
         },
         "training": {
             "g": N_SAMPLES_G, "temperature": TEMPERATURE, "batch": BATCH_PROMPTS,
