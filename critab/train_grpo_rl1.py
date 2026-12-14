@@ -182,6 +182,9 @@ class Trainer:
         self.init_adapter = init_adapter
         self.epochs = epochs if epochs is not None else EPOCHS
         self.reasoning = reasoning
+        assert seed is not None, \
+            "seed is None: resolve args.seed -> SEED before constructing Trainer " \
+            "(a None seed hashes 'null' into config_hash and runs nondeterministically)"
         self.seed = seed
         self.cfg_hash = config_hash(entropy_bonus=self.entropy_bonus,
                                     epochs=self.epochs, seed=self.seed)
@@ -713,15 +716,15 @@ def main():
                 shutil.rmtree(p)
             elif p.exists():
                 p.unlink()
+    seed = args.seed if args.seed is not None else SEED
     tr = Trainer(run_dir, smoke=args.smoke, reward_spec=args.reward,
                  lambda_com=args.lambda_com, abstain_reward=args.abstain_reward,
                  entropy_bonus=args.entropy_bonus,
                  init_adapter=args.init_adapter, epochs=args.epochs,
-                 reasoning=args.reasoning, seed=args.seed)
+                 reasoning=args.reasoning, seed=seed)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)
-    seed = args.seed if args.seed is not None else SEED
     cfg_hash = config_hash(entropy_bonus=args.entropy_bonus, epochs=tr.epochs,
                            seed=seed)
     if args.resume and (run_dir / "state.pt").exists():

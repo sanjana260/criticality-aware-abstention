@@ -283,7 +283,7 @@ def test_trainer_signature_matches_caller_kwargs():
     training run at construction, which reward-only unit tests could not see."""
     import inspect
     import re
-    from critab.train_grpo_rl1 import Trainer, main
+    from critab.train_grpo_rl1 import Trainer, main, main
     sig = inspect.signature(Trainer.__init__).parameters
     src = inspect.getsource(main)
     call = re.search(r"Trainer\((.*?)\)\n", src, re.S)
@@ -330,7 +330,7 @@ def test_seed_changes_epoch_order_deterministically():
     import random
     from critab.config_rl1 import config_hash
     from critab.config import SEED
-    from critab.train_grpo_rl1 import Trainer
+    from critab.train_grpo_rl1 import Trainer, main
 
     tr = Trainer.__new__(Trainer)          # skip __init__ (no model)
     tr.records = list(range(200))
@@ -353,6 +353,24 @@ def test_seed_changes_epoch_order_deterministically():
     assert config_hash(seed=20261124) != config_hash(seed=20261125)
     assert config_hash(seed=SEED) == config_hash(), \
         "default-seed hash must equal the historical hash (manifest compat)"
+
+
+def test_seed_resolved_before_trainer():
+    """Regression: main() must resolve args.seed (default None) to SEED before
+    constructing Trainer. Passing None through made gate 2 hash seed:null into
+    the manifest while gate 3 hashed the default seed -> config_hash mismatch
+    at resume, and would have made epoch shuffling nondeterministic."""
+    import inspect
+    import re
+    import pytest
+    from critab.config import SEED
+    from critab.train_grpo_rl1 import Trainer, main
+    src = inspect.getsource(main)
+    assert re.search(r"seed = args\.seed if args\.seed is not None else SEED", src)
+    assert re.search(r"seed=seed\)", src), "Trainer(...) must get the resolved seed"
+    with pytest.raises(AssertionError, match="seed is None"):
+        Trainer.__init__(Trainer.__new__(Trainer), run_dir=None, seed=None)
+
 
 
 if __name__ == "__main__":
