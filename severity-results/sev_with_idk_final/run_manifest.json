@@ -1,0 +1,17 @@
+{
+  "stage": "train_grpo_rl_sev",
+  "run_id": "sev_with_idk_final",
+  "git_sha": "4b76c92",
+  "config_hash": "585c4215b7a8829d",
+  "reward_mode": "sev_with_idk",
+  "lambda_sev": 4.0,
+  "reward_abstain": -0.25,
+  "with_idk": true,
+  "entropy_bonus": 0.0,
+  "split_hash": "73fc91d4db930c2d",
+  "seed": 20261123,
+  "smoke": false,
+  "n_records": 1370,
+  "n_steps_planned": 290,
+  "finished": true
+}
