@@ -43,6 +43,7 @@ export TORCHINDUCTOR_CACHE_DIR=/scratch/$USER/.cache/inductor
 export TORCH_HOME=/scratch/$USER/.cache/torch
 
 PYTHON=$ENV_DIR/bin/python
+export PYTHONPATH="$PROJECT${PYTHONPATH:+:$PYTHONPATH}"
 
 mkdir -p /scratch/$USER/logs "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR"
 
