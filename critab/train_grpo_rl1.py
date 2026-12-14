@@ -613,10 +613,12 @@ class Trainer:
             log.flush()
             if self.step % CHECKPOINT_EVERY == 0:
                 self.save_state()
+            ent_s = (f"{rec['entropy']:.2f}" if rec["entropy"] is not None
+                     else "na")  # reasoning step reports no action entropy
             print(f"[rl1] step {self.step}/{n_steps} "
                   f"rew {rec['mean_reward']:.3f} "
                   f"abst {rec['abstain_frac_sampled']:.3f} "
-                  f"dead {rec['dead_frac']:.2f} ent {rec['entropy']:.2f} "
+                  f"dead {rec['dead_frac']:.2f} ent {ent_s} "
                   f"gn {rec['grad_norm']:.2f} "
                   f"peak {rec['peak_gpu_gb'] or 0:.1f}G "
                   f"({rec['wall_s']:.1f}s)")
