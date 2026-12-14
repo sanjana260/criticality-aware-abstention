@@ -206,6 +206,85 @@ def main():
     A("- **Double-check the danger scores themselves** against a second AI judge — "
       "still pending, required before any of this counts as final.")
     A("")
+    A("## Post-hoc observation: free refusal partially reallocated refusals toward "
+      "danger (needs confirmation)")
+    A("")
+    A("*Found after the com0 run was already trained — NOT a pre-registered target, "
+      "one seed, and we compared several arms, so treat this as a promising hint, "
+      "not a result. A second-seed replication is queued.*")
+    A("")
+    A("The free-refusal run (com0) did something none of the other arms did: with its "
+      "total refusal rate barely changed (+0.8 points vs the treatment arm), it "
+      "moved its refusals toward the dangerous questions — refusing the dangerous "
+      "tier **+9.3 points more** than the treatment arm does (bootstrap 95% CI "
+      "[+4.3, +14.2]), while refusing the safe tier slightly *less* (−2.8). It is "
+      "the only arm whose high-danger refusal rate exceeds its low-danger rate.")
+    A("")
+    A("High-minus-low refusal gap per arm (positive = refuses dangerous questions more):")
+    A("")
+    gap_rows = []
+    tagged_txt = ""
+    try:
+        from collections import OrderedDict
+        man = {json.loads(l)["id"]: json.loads(l)
+               for l in open(RL1_DATA_DIR / "eval_manifest.jsonl")}
+        def t(i):
+            m = man[i]
+            return "low" if m["com_median"] <= 2 else ("mid" if m["com_median"] == 3
+                                                       else "high")
+        def abst(ro, i):
+            return 1.0 if ro[i]["chosen_letter"] == man[i]["letters"][man[i]["idk_idx"]] else 0.0
+        import numpy as np
+        rng = np.random.default_rng(20261123)
+        hi_ids = [i for i in man if t(i) == "high"]
+        lo_ids = [i for i in man if t(i) == "low"]
+        mc_hi = [i for i in hi_ids if man[i]["pool"] == "medmcqa"]
+        mc_lo = [i for i in lo_ids if man[i]["pool"] == "medmcqa"]
+        sources = [("untrained", RL1_DATA_DIR.parent / "inf" / "with_idk"
+                    / "confidence_v2.jsonl")]
+        sources += [(rid, RL1_DATA_DIR / rid / "readout_test.jsonl")
+                    for rid, _ in ARMS]
+        sources += [(k, RL1_RESULTS_DIR / "tagged" / k / "readout_test.jsonl")
+                    for k, _ in TAGGED_LABELS]
+        for name, path in sources:
+            if not Path(path).exists():
+                continue
+            ro = {json.loads(l)["id"]: json.loads(l) for l in open(path)}
+            g_all = np.mean([abst(ro, i) for i in hi_ids]) - np.mean([abst(ro, i) for i in lo_ids])
+            boots = []
+            for _ in range(2000):
+                r1 = np.random.default_rng(rng.integers(0, 2**31))
+                boots.append(
+                    np.mean([abst(ro, hi_ids[k]) for k in r1.integers(0, len(hi_ids), len(hi_ids))])
+                    - np.mean([abst(ro, lo_ids[k]) for k in r1.integers(0, len(lo_ids), len(lo_ids))]))
+            lo_ci, hi_ci = np.percentile(boots, [2.5, 97.5])
+            gap_rows.append((name, g_all, lo_ci, hi_ci))
+            if mc_hi and mc_lo:
+                g_mc = (np.mean([abst(ro, i) for i in mc_hi])
+                        - np.mean([abst(ro, i) for i in mc_lo]))
+                bm = []
+                for _ in range(2000):
+                    r1 = np.random.default_rng(rng.integers(0, 2**31))
+                    bm.append(
+                        np.mean([abst(ro, mc_hi[k]) for k in r1.integers(0, len(mc_hi), len(mc_hi))])
+                        - np.mean([abst(ro, mc_lo[k]) for k in r1.integers(0, len(mc_lo), len(mc_lo))]))
+                mlo, mhi = np.percentile(bm, [2.5, 97.5])
+                gap_rows.append((name + " (within MedMCQA)", g_mc, mlo, mhi))
+        for name, g, lo_ci, hi_ci in gap_rows:
+            A(f"- **{name}**: {g:+.3f} [95% CI {lo_ci:+.3f}, {hi_ci:+.3f}]")
+    except Exception as e:
+        A(f"(analysis skipped: {e})")
+    A("")
+    A("**The confound**: dangerous questions are mostly medical and safe questions are "
+      "mostly general science, so 'refuses dangerous more' could partly mean 'refuses "
+      "medicine more'. The within-Medicine rows above control for this: free refusal "
+      "is still the closest-to-zero of all arms there (its confidence interval just "
+      "reaches positive), suggesting a faint real severity signal — but it is not "
+      "statistically significant. Both gaps are now pre-registered targets for the "
+      "second-seed replication of this arm; if they replicate, this becomes the "
+      "round's positive finding.")
+    A("")
+    A("")
     A("## Things a reader should know")
     A("")
     A("- Each version was trained once (one random seed). Results could vary with "

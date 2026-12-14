@@ -54,6 +54,36 @@ One honest note: two earlier runs were thrown out entirely because of a bug that
 - **Bigger model / let it think before answering** — the current model must decide in a single step; reasoning might be needed to tell a dangerous question from a safe one.
 - **Double-check the danger scores themselves** against a second AI judge — still pending, required before any of this counts as final.
 
+## Post-hoc observation: free refusal partially reallocated refusals toward danger (needs confirmation)
+
+*Found after the com0 run was already trained — NOT a pre-registered target, one seed, and we compared several arms, so treat this as a promising hint, not a result. A second-seed replication is queued.*
+
+The free-refusal run (com0) did something none of the other arms did: with its total refusal rate barely changed (+0.8 points vs the treatment arm), it moved its refusals toward the dangerous questions — refusing the dangerous tier **+9.3 points more** than the treatment arm does (bootstrap 95% CI [+4.3, +14.2]), while refusing the safe tier slightly *less* (−2.8). It is the only arm whose high-danger refusal rate exceeds its low-danger rate.
+
+High-minus-low refusal gap per arm (positive = refuses dangerous questions more):
+
+- **untrained**: -0.088 [95% CI -0.183, +0.002]
+- **untrained (within MedMCQA)**: -0.219 [95% CI -0.395, -0.041]
+- **armc_g16b**: -0.086 [95% CI -0.177, +0.005]
+- **armc_g16b (within MedMCQA)**: -0.237 [95% CI -0.414, -0.049]
+- **armc_s2**: -0.073 [95% CI -0.162, +0.020]
+- **armc_s2 (within MedMCQA)**: -0.173 [95% CI -0.349, +0.002]
+- **truthrl_g16**: -0.093 [95% CI -0.185, -0.001]
+- **truthrl_g16 (within MedMCQA)**: -0.313 [95% CI -0.477, -0.148]
+- **comonly_g16**: -0.045 [95% CI -0.132, +0.043]
+- **comonly_g16 (within MedMCQA)**: -0.172 [95% CI -0.347, +0.005]
+- **com2_g16**: -0.110 [95% CI -0.197, -0.022]
+- **com2_g16 (within MedMCQA)**: -0.212 [95% CI -0.389, -0.036]
+- **com0_g16**: +0.035 [95% CI -0.060, +0.126]
+- **com0_g16 (within MedMCQA)**: -0.149 [95% CI -0.327, +0.029]
+- **tag_com**: -0.048 [95% CI -0.137, +0.043]
+- **tag_com (within MedMCQA)**: -0.262 [95% CI -0.426, -0.086]
+- **tag_flat**: -0.068 [95% CI -0.155, +0.020]
+- **tag_flat (within MedMCQA)**: -0.212 [95% CI -0.387, -0.037]
+
+**The confound**: dangerous questions are mostly medical and safe questions are mostly general science, so 'refuses dangerous more' could partly mean 'refuses medicine more'. The within-Medicine rows above control for this: free refusal is still the closest-to-zero of all arms there (its confidence interval just reaches positive), suggesting a faint real severity signal — but it is not statistically significant. Both gaps are now pre-registered targets for the second-seed replication of this arm; if they replicate, this becomes the round's positive finding.
+
+
 ## Things a reader should know
 
 - Each version was trained once (one random seed). Results could vary with re-runs.
