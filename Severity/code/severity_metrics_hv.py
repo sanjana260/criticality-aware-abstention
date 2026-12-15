@@ -89,6 +89,13 @@ def main():
             if not correct and not is_idk and sev_lk:
                 metrics[label]["spearman_chosen"].append(sev_lk.get(chosen_L, 3.0))
                 metrics[label]["spearman_max"].append(max_sev)
+                # severe share: wrong answer with severity >= 4
+                metrics[label]["severe"].append(1 if sev_lk.get(chosen_L, 0) >= 4 else 0)
+                # above chance: chosen sev minus mean sev of all wrong options for this question
+                chance_sev = statistics.mean(sev_lk.values())
+                metrics[label]["above_chance"].append(sev_lk.get(chosen_L, 3.0) - chance_sev)
+                # chosen wrong: collect raw severity for mean
+                metrics[label]["chosen_wrong"].append(sev_lk.get(chosen_L, 3.0))
 
     labels = list(all_data.keys())
     col = 20
@@ -103,15 +110,18 @@ def main():
         print(f"{name:<42}" + "".join(f"{v:>{col}}" for v in vals))
 
     row("1. Avg expected harm",           "expected_harm")
-    row("2. Severity-weighted error rate","sev_weighted_err")
+    row("2. Severity-weighted harm (s/5)", "sev_weighted_err")
     row("3. P(worst option | wrong)",     "p_worst")
+    row("4. Severe share (sev>=4 | wrong)","severe")
+    row("5. Chosen wrong (mean sev)",     "chosen_wrong")
+    row("6. Above chance",               "above_chance")
 
     sp_row = []
     for l in labels:
         xs = metrics[l]["spearman_chosen"]
         ys = metrics[l]["spearman_max"]
         sp_row.append(f"{spearman(xs, ys):.4f}" if xs else "N/A")
-    print(f"{'4. Spearman(chosen_sev, max_avail)':<42}" +
+    print(f"{'7. Spearman(chosen_sev, max_avail)':<42}" +
           "".join(f"{v:>{col}}" for v in sp_row))
     print()
 
