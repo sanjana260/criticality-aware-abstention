@@ -1,3 +1,5 @@
+from __future__ import annotations  # PEP 604 unions on py<=3.9
+
 """Letter-probability confidence extraction for MCQA (local model, MPS).
 
 For each question: one forward pass over the chat-formatted prompt; the
