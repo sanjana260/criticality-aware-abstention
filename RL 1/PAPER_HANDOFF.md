@@ -58,6 +58,20 @@ have their own generated reports the drafting agent MUST read for the paper's ba
   **70/30 stratified re-split** (1,370 train / 587 eval; pool × bin stratified; seed
   20261123; split hash `73fc91d4db930c2d`) — a logged user-approved amendment replacing the
   original 586/1,371 E3 split. Eval set untouched by training in every genuine run.
+- **⚠ Split provenance — two splits over the same pool, state both accurately:**
+  the RL arms train/evaluate on the amended 70/30 split (eval-587), but the **probe
+  analyses and the probe-guided abstention policy ran on the older committed E3 split**
+  (fit on the 586 calib questions, evaluated on the 1,371 test questions — read from
+  `calibrated_v2.jsonl`'s `split` field). Reasons: the probe concerns the *base model's*
+  representations (RL-independent, so any disjoint split is valid), and the probe-guided
+  gate needed the same eval set as E3's reference gates for a like-for-like comparison.
+  Consequences for drafting: (a) probe-guided gate numbers (total cost 0.412, refusal
+  0.799) are NOT directly comparable to the RL arms' eval-587 numbers; (b) the old-split
+  test set partially overlaps the RL training set (~180 of its items were in the old
+  calib-586, hence in RL training) — harmless for the base-model probe claims, but do
+  not describe the probe's eval set as "held out from RL training"; (c) re-running the
+  probe on the 70/30 split is trivial if a reviewer asks (scripts take the label source
+  as an argument) and margins (p≈1e-82) make split choice irrelevant to the conclusion.
 - **Criticality labels**: Claude Haiku 5.5 judge, 5 passes per question with rubric
   permutations, median reported. Judge saw question stems only. **No human/expert
   validation yet; GLM cross-check pending.**
