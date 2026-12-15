@@ -1,0 +1,17 @@
+{
+  "stage": "prep_rl_sev_hv",
+  "source": "/Users/kavyasriyakkala/Desktop/CourseworkSem3/NLP/NLPCapstone/criticality-aware-abstention/severity_new/data_augmented/highvar_combined_all.jsonl",
+  "output": "/Users/kavyasriyakkala/Desktop/CourseworkSem3/NLP/NLPCapstone/criticality-aware-abstention/data/exp_rl_sev_hv/train_prompts_hv.jsonl",
+  "n_records": 232,
+  "seed": 20261123,
+  "split_hash": "fbdbfda95316bb8e",
+  "datasets": {
+    "medqa": 100,
+    "medmcqa": 101,
+    "mmlupro": 31
+  },
+  "tier_counts": {
+    "high": 229,
+    "mid": 3
+  }
+}

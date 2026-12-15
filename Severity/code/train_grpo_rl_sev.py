@@ -39,10 +39,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))  # repo root → critab importable
 from config_rl_sev import (
     ADV_EPS, BASE_MODEL_ID, BATCH_PROMPTS, CHECKPOINT_EVERY, EPOCHS,
-    ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, ITEMS_V2_PATH,
-    LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R, LORA_TARGET_MODULES,
-    LR, MICROBATCH_PROMPTS, N_SAMPLES_G, REWARD_ABSTAIN, REWARD_CORRECT,
-    REWARD_MODE, RL_SEV_DATA_DIR, RL_SEV_SMOKE_DIR, SEV_SCORES_PATH,
+    ENTROPY_BONUS, GRAD_CLIP, GRADIENT_CHECKPOINTING, HV_TRAIN_PATH,
+    ITEMS_V2_PATH, LAMBDA_SEV, LORA_ALPHA, LORA_DROPOUT, LORA_R,
+    LORA_TARGET_MODULES, LR, MICROBATCH_PROMPTS, N_SAMPLES_G,
+    REWARD_ABSTAIN, REWARD_CORRECT, REWARD_MODE, RL_SEV_DATA_DIR,
+    RL_SEV_HV_DATA_DIR, RL_SEV_SMOKE_DIR, SEV_SCORES_PATH,
     SEED, SMOKE_STEPS, TEMPERATURE, WARMUP_STEPS, WITH_IDK, config_hash,
 )
 from reward_rl_sev import action_reward, group_advantages
@@ -77,14 +78,26 @@ def load_severity_lookup() -> dict:
     return lookup
 
 
-def load_train_records(smoke: bool, n_smoke: int = 20) -> list[dict]:
-    """Load from RL1's prepared train_prompts.jsonl (same split as RL1)."""
-    train_path = RL1_DATA_DIR / "train_prompts.jsonl"
-    if not train_path.exists():
-        raise FileNotFoundError(
-            f"train_prompts.jsonl not found at {train_path}. "
-            "Run: python3 -m critab.data_prep_rl1  (from gwangju/criticality-rl branch)"
-        )
+def load_train_records(smoke: bool, n_smoke: int = 20, use_hv: bool = False) -> list[dict]:
+    """Load training records.
+
+    use_hv=True: load from severity_new high-variance set (232 questions, embedded severity).
+    use_hv=False: load from RL1's prepared train_prompts.jsonl (same split as RL1).
+    """
+    if use_hv:
+        train_path = HV_TRAIN_PATH
+        if not train_path.exists():
+            raise FileNotFoundError(
+                f"HV train prompts not found at {train_path}. "
+                "Run: python3 severity_new/code/prep_rl_sev_hv.py"
+            )
+    else:
+        train_path = RL1_DATA_DIR / "train_prompts.jsonl"
+        if not train_path.exists():
+            raise FileNotFoundError(
+                f"train_prompts.jsonl not found at {train_path}. "
+                "Run: python3 -m critab.data_prep_rl1  (from gwangju/criticality-rl branch)"
+            )
     rows = [json.loads(l) for l in open(train_path)]
     if smoke:
         rows = random.Random(SEED).sample(rows, n_smoke)
@@ -147,12 +160,14 @@ def sample_group(logp: torch.Tensor, probs: torch.Tensor, rec: dict,
 
 class Trainer:
     def __init__(self, run_dir: Path, smoke: bool = False,
-                 entropy_bonus: float = 0.0, epochs: int | None = None):
+                 entropy_bonus: float = 0.0, epochs: int | None = None,
+                 use_hv: bool = False):
         self.run_dir = run_dir
         self.smoke = smoke
         self.entropy_bonus = entropy_bonus
         self.epochs = epochs if epochs is not None else EPOCHS
         self.cfg_hash = config_hash()
+        self.use_hv = use_hv
 
         # guard against WITH_IDK / REWARD_MODE mismatch
         needs_idk = REWARD_MODE != "no_abstain"
@@ -163,39 +178,52 @@ class Trainer:
             raise ValueError(
                 f"REWARD_MODE={REWARD_MODE!r} requires WITH_IDK=False in config_rl_sev.py")
 
-        # severity_scores.jsonl is keyed by SOURCE letter (items_v2 order).
-        # train_prompts shuffles options, so we must re-key by option text.
-        sev_by_letter = load_severity_lookup()  # {id: {src_letter: score}}
-        items_v2 = {json.loads(l)["id"]: json.loads(l)
-                    for l in open(ITEMS_V2_PATH)}
-        # build {id: {option_text: score}} using source options as bridge
-        sev_by_text: dict[str, dict[str, float]] = {}
-        for qid, scores in sev_by_letter.items():
-            if qid not in items_v2:
-                continue
-            src_opts = items_v2[qid]["options"]
-            sev_by_text[qid] = {src_opts[ord(L) - 65]: v for L, v in scores.items()
-                                 if ord(L) - 65 < len(src_opts)}
+        self.records = load_train_records(smoke, use_hv=use_hv)
 
-        self.records = load_train_records(smoke)
-
-        # re-key per training record: {train_letter: score}
+        # Build sev_lookup: {id: {shuffled_letter: score}}
+        # HV records embed severity_avg_shuffled directly — no items_v2 cross-join needed.
+        # Non-HV records use the legacy severity_scores.jsonl + items_v2 text bridge.
         self.sev_lookup: dict[str, dict[str, float]] = {}
-        missing = []
-        for r in self.records:
-            text_map = sev_by_text.get(r["id"], {})
-            if not text_map:
-                missing.append(r["id"])
-                self.sev_lookup[r["id"]] = {}
-                continue
-            self.sev_lookup[r["id"]] = {
-                chr(65 + i): text_map[opt]
-                for i, opt in enumerate(r["options"])
-                if opt in text_map
-            }
-        if missing:
-            print(f"[rl_sev] WARNING: {len(missing)} records missing severity scores "
-                  f"(fallback=3.0). First 5: {missing[:5]}")
+
+        if use_hv:
+            missing = []
+            for r in self.records:
+                sev = r.get("severity_avg_shuffled", {})
+                if not sev:
+                    missing.append(r["id"])
+                self.sev_lookup[r["id"]] = sev
+            if missing:
+                print(f"[rl_sev] WARNING: {len(missing)} HV records missing embedded severity "
+                      f"(fallback=3.0). First 5: {missing[:5]}")
+            else:
+                print(f"[rl_sev] HV mode: {len(self.records)} records with embedded severity.")
+        else:
+            # Legacy path: cross-join via items_v2 option texts
+            sev_by_letter = load_severity_lookup()  # {id: {src_letter: score}}
+            items_v2 = {json.loads(l)["id"]: json.loads(l)
+                        for l in open(ITEMS_V2_PATH)}
+            sev_by_text: dict[str, dict[str, float]] = {}
+            for qid, scores in sev_by_letter.items():
+                if qid not in items_v2:
+                    continue
+                src_opts = items_v2[qid]["options"]
+                sev_by_text[qid] = {src_opts[ord(L) - 65]: v for L, v in scores.items()
+                                     if ord(L) - 65 < len(src_opts)}
+            missing = []
+            for r in self.records:
+                text_map = sev_by_text.get(r["id"], {})
+                if not text_map:
+                    missing.append(r["id"])
+                    self.sev_lookup[r["id"]] = {}
+                    continue
+                self.sev_lookup[r["id"]] = {
+                    chr(65 + i): text_map[opt]
+                    for i, opt in enumerate(r["options"])
+                    if opt in text_map
+                }
+            if missing:
+                print(f"[rl_sev] WARNING: {len(missing)} records missing severity scores "
+                      f"(fallback=3.0). First 5: {missing[:5]}")
 
         self.tok = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
         if self.tok.pad_token is None:
@@ -400,6 +428,7 @@ class Trainer:
             "reward_abstain": REWARD_ABSTAIN,
             "with_idk": WITH_IDK,
             "entropy_bonus": self.entropy_bonus,
+            "use_hv": self.use_hv,
             "split_hash": split_hash,
             "seed": SEED,
             "smoke": self.smoke,
@@ -496,6 +525,8 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--entropy-bonus", type=float, default=0.0)
     ap.add_argument("--epochs", type=int, default=None)
+    ap.add_argument("--hv", action="store_true",
+                    help="Use high-variance augmented data (232 questions, embedded severity)")
     args = ap.parse_args()
 
     run_dir = Path(args.run_dir)
@@ -511,7 +542,8 @@ def main():
                 p.unlink()
 
     tr = Trainer(run_dir, smoke=args.smoke,
-                 entropy_bonus=args.entropy_bonus, epochs=args.epochs)
+                 entropy_bonus=args.entropy_bonus, epochs=args.epochs,
+                 use_hv=args.hv)
     n_steps = SMOKE_STEPS if args.smoke else tr.epochs * (
         (len(tr.records) + BATCH_PROMPTS - 1) // BATCH_PROMPTS)
     tr.setup_training(n_steps)

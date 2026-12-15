@@ -48,6 +48,11 @@ RL_SEV_DATA_DIR.mkdir(exist_ok=True)
 RL_SEV_SMOKE_DIR.mkdir(exist_ok=True)
 RL_SEV_RESULTS_DIR.mkdir(exist_ok=True)
 
+# --- High-variance augmented training data (MedQA+MedMCQA+MMLU-Pro, 232 questions) ---
+RL_SEV_HV_DATA_DIR = DATA_DIR / "exp_rl_sev_hv"
+HV_TRAIN_PATH = RL_SEV_HV_DATA_DIR / "train_prompts_hv.jsonl"
+RL_SEV_HV_DATA_DIR.mkdir(exist_ok=True)
+
 # --- Training data: same items_v2 split as RL0/RL1 ---
 ITEMS_V2_PATH = DATA_DIR / "final" / "items_v2.jsonl"
 CALIBRATED_V2 = DATA_DIR / "inf" / "no_idk" / "calibrated.jsonl"
@@ -66,11 +71,11 @@ BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 #   "severity_only"— IDK offered;      r(wrong) = -LAMBDA_SEV*(severity/5); WITH_IDK must be True
 #   "combined"     — IDK offered;      r(wrong) = -LAMBDA_SEV*(com/5)*(severity/5); WITH_IDK must be True
 #   "flat"         — IDK offered;      r(wrong) = -1  (RL0 sanity check); WITH_IDK must be True
-REWARD_MODE = "severity_only"
+REWARD_MODE = "no_abstain"
 
 # Whether to include IDK as an answer option in training prompts.
 # Must be False for "no_abstain", True for all other modes.
-WITH_IDK = True
+WITH_IDK = False
 
 # Scale for the wrong-answer penalty.
 # severity_only : r(wrong) = -LAMBDA_SEV * (severity / 5)
