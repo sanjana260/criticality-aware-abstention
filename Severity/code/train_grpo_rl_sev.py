@@ -527,7 +527,16 @@ def main():
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--hv", action="store_true",
                     help="Use high-variance augmented data (232 questions, embedded severity)")
+    ap.add_argument("--with-idk", action="store_true",
+                    help="Include IDK as answer option; switches reward mode to sev_with_idk")
     args = ap.parse_args()
+
+    # Patch module-level globals so Trainer and reward_rl_sev see the right values at runtime.
+    if args.with_idk:
+        import reward_rl_sev as _rrm
+        globals()["WITH_IDK"] = True
+        globals()["REWARD_MODE"] = "sev_with_idk"
+        _rrm.REWARD_MODE = "sev_with_idk"
 
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
