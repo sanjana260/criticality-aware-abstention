@@ -96,7 +96,7 @@ REWARD_CORRECT = 1.0
 # ---------------------------------------------------------------------------
 N_SAMPLES_G = 16
 TEMPERATURE = 1.0
-BATCH_PROMPTS = 48
+BATCH_PROMPTS = 8
 EPOCHS = 10
 MICROBATCH_PROMPTS = 4
 GRADIENT_CHECKPOINTING = True
