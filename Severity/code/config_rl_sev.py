@@ -51,6 +51,7 @@ RL_SEV_RESULTS_DIR.mkdir(exist_ok=True)
 # --- High-variance augmented training data (MedQA+MedMCQA+MMLU-Pro, 232 questions) ---
 RL_SEV_HV_DATA_DIR = DATA_DIR / "exp_rl_sev_hv"
 HV_TRAIN_PATH = RL_SEV_HV_DATA_DIR / "train_prompts_hv.jsonl"
+HV_EVAL_PATH  = RL_SEV_HV_DATA_DIR / "eval_manifest_hv.jsonl"
 RL_SEV_HV_DATA_DIR.mkdir(exist_ok=True)
 
 # --- Training data: same items_v2 split as RL0/RL1 ---

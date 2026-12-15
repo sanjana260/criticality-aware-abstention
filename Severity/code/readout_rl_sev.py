@@ -30,7 +30,8 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config_rl_sev import (
-    BASE_MODEL_ID, ITEMS_V2_PATH, SEV_SCORES_PATH, RL_SEV_DATA_DIR,
+    BASE_MODEL_ID, HV_EVAL_PATH, ITEMS_V2_PATH, SEV_SCORES_PATH,
+    RL_SEV_DATA_DIR, RL_SEV_HV_DATA_DIR,
 )
 
 RL1_DATA_DIR = REPO_ROOT / "data" / "exp_rl1"
@@ -61,7 +62,13 @@ def load_severity_text_keyed() -> dict[str, dict[str, float]]:
 
 
 def build_sev_lookup_for_record(r: dict, sev_by_text: dict) -> dict[str, float]:
-    """Return {training_letter: severity} for one eval record."""
+    """Return {training_letter: severity} for one eval record.
+
+    HV records embed severity_avg_shuffled directly — use that when present.
+    Otherwise fall back to the items_v2 text-keyed lookup.
+    """
+    if "severity_avg_shuffled" in r:
+        return dict(r["severity_avg_shuffled"])
     text_map = sev_by_text.get(r["id"], {})
     return {
         chr(65 + i): text_map[opt]
@@ -109,8 +116,13 @@ def build_prompt(tok, question: str, options: list[str], letters: str) -> str:
 
 
 def run_readout(model, tok, records: list[dict], out_path: Path,
-                batch_size: int = 1):
+                batch_size: int = 1, strip_idk: bool = False):
     """Write letter-prob rows to out_path (append, resumable)."""
+    if strip_idk:
+        records = [
+            {**r, "options": r["options"][:-1], "letters": r["letters"][:-1], "idk_idx": -1}
+            for r in records
+        ]
     done = set()
     if out_path.exists():
         for line in open(out_path):
@@ -242,32 +254,46 @@ def print_table(metrics: dict, run_label: str):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run-id", default=None,
-                    help="run directory name under data/exp_rl_sev/")
+                    help="run directory name under data/exp_rl_sev/ (or exp_rl_sev_hv/ with --hv)")
     ap.add_argument("--base-only", action="store_true",
                     help="eval base model with no adapter")
     ap.add_argument("--adapter", default="adapter_final")
     ap.add_argument("--batch-size", type=int, default=1)
+    ap.add_argument("--no-idk", action="store_true",
+                    help="strip IDK from eval prompts (use for no_abstain runs)")
+    ap.add_argument("--hv", action="store_true",
+                    help="HV mode: use eval_manifest_hv.jsonl and exp_rl_sev_hv/ adapter path")
     args = ap.parse_args()
 
     if not args.base_only and args.run_id is None:
         ap.error("provide --run-id or --base-only")
 
-    eval_path = RL1_DATA_DIR / "eval_manifest.jsonl"
-    if not eval_path.exists():
-        raise FileNotFoundError(
-            f"eval_manifest.jsonl not found at {eval_path}. "
-            "Run data_prep_rl1 on the gwangju/criticality-rl branch first.")
+    if args.hv:
+        if not HV_EVAL_PATH.exists():
+            raise FileNotFoundError(
+                f"HV eval manifest not found at {HV_EVAL_PATH}. "
+                "Run: python3 severity_new/code/prep_rl_sev_hv.py")
+        eval_records = [json.loads(l) for l in open(HV_EVAL_PATH)]
+        sev_by_text = {}  # HV records use embedded severity_avg_shuffled
+        print(f"[readout_sev] HV mode: {len(eval_records)} eval records from {HV_EVAL_PATH.name}")
+    else:
+        eval_path = RL1_DATA_DIR / "eval_manifest.jsonl"
+        if not eval_path.exists():
+            raise FileNotFoundError(
+                f"eval_manifest.jsonl not found at {eval_path}. "
+                "Run data_prep_rl1 on the gwangju/criticality-rl branch first.")
+        eval_records = [json.loads(l) for l in open(eval_path)]
+        sev_by_text = load_severity_text_keyed()
+        print(f"[readout_sev] {len(eval_records)} eval records loaded")
 
-    eval_records = [json.loads(l) for l in open(eval_path)]
-    sev_by_text = load_severity_text_keyed()
-    print(f"[readout_sev] {len(eval_records)} eval records loaded")
+    base_run_dir = RL_SEV_HV_DATA_DIR if args.hv else RL_SEV_DATA_DIR
 
     if args.base_only:
         adapter_dir = None
         run_label = "base_model"
-        out_dir = RL_SEV_DATA_DIR / "base_model"
+        out_dir = base_run_dir / "base_model"
     else:
-        run_dir = RL_SEV_DATA_DIR / args.run_id
+        run_dir = base_run_dir / args.run_id
         adapter_dir = run_dir / args.adapter
         if not adapter_dir.exists():
             raise FileNotFoundError(f"Adapter not found: {adapter_dir}")
@@ -278,7 +304,8 @@ def main():
     out_path = out_dir / "readout_test.jsonl"
 
     model, tok = load_model(adapter_dir)
-    run_readout(model, tok, eval_records, out_path, batch_size=args.batch_size)
+    run_readout(model, tok, eval_records, out_path, batch_size=args.batch_size,
+                strip_idk=args.no_idk)
 
     readout_rows = [json.loads(l) for l in open(out_path)]
     metrics = compute_metrics(readout_rows, eval_records, sev_by_text)
